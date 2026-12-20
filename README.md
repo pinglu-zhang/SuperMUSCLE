@@ -1,17 +1,17 @@
 # SuperMUSCLE — Million-Scale High-Accuracy Multiple Sequence Alignment
 
-**SuperMUSCLE** continues development of [MUSCLE5](https://github.com/rcedgar/muscle) by Robert C. Edgar ([upstream starting commit](https://github.com/rcedgar/muscle/commit/29aa0671d0e46c862457749c7f2d87f29007b8eb)). It brings **million-scale sparse homology-graph progressive alignment**, SIMD/OpenMP CPU and streaming ensemble optimizations, and an opt-in, **bit-for-bit identical (`SHA-256` exact)** hardware-adaptive CUDA GPU backend into a single Linux executable.
+**SuperMUSCLE** continues development of [MUSCLE5](https://github.com/rcedgar/muscle) by Robert C. Edgar ([upstream starting commit](https://github.com/rcedgar/muscle/commit/29aa0671d0e46c862457749c7f2d87f29007b8eb)). The Linux executable supports CPU alignment, optional CUDA acceleration and ensemble analysis.
 
 ## Key Features
 
 - **Million-Scale `-super5` Accuracy & Scalability**: Combines length-normalized k-mer retrieval, bounded sparse star/overlap-forest clustering, scale-adaptive protein guide linkage, shared-column refinement, member re-homing, and annotation-free multi-domain length safeguards.
-- **High-Throughput CPU Core & Streaming Ensembles**: Rolling AVX2/FMA Pair-HMM with guarded diagonal banding, blocked sparse probability consistency, wavefront progressive joins, lossless streaming FASTA projection, and bounded-memory streaming `-maxcc` (positive BLOSUM62-weighted pairwise consensus) / atomic `-letterconf`.
+- `-maxcc` loads EFA input into memory. A text list of paths streams alignments, one path per line. Both modes score up to 2,048 sequences selected by label hash. Nucleotide alignments use unit pair weights, proteins use positive BLOSUM62 weights.
 - **Single Unified Executable (`bin/supermuscle`, with `bin/muscle` symlink)**: Runs on CPU by default with **zero NVIDIA driver or CUDA runtime dependencies** (`libcudart_static` is linked statically and deferred via `gpu/on_demand.ld`). Pass `-gpu` to enable hardware-adaptive CUDA acceleration across NVIDIA GPUs (`sm_75` through `sm_120`).
-- **Bit-for-Bit CPU/GPU Reproducibility**: On reference Linux x86_64 GCC AVX2/FMA builds, all GPU-accelerated stages—Pair-HMM posteriors, sparse consistency, k-mer indexing, clustering, sparse guide scoring, profile wavefront alignment, member refinement, and streaming projection—produce **SHA-256 identical** FASTA output to the CPU path.
+- Compare CPU and CUDA outputs on the same input and build settings with [the verification script](docs/GPU_GUIDE.md#6-auditing-bit-for-bit-cpugpu-reproducibility).
 - **Full Workflow & Alphabet Coverage**:
   - **Algorithms**: `-align` (all-pairs ProbCons consistency + iterative refinement) and `-super5` (large- and million-scale stratified clustering + progressive alignment + streaming projection).
-  - **Alphabets**: Protein (`ALPHA_Amino`) and nucleotide (`-nt`).
-  - **Perturbation Ensembles**: `-align` supports `-stratified`, `-diversified`, `-replicates`, `-perm`, `-perturb`, and `-hmmin`; `-super5` supports `-perm` (including `-perm all` with `@`), `-perturb`, and `-hmmin`, with streaming `-maxcc` over replicate path lists or EFA files.
+- `-align` detects the alphabet. `-super5` can override detection with `-nt` or `-amino`.
+- `-align -stratified -replicates 6` produces 24 alignments (four permutations × seeds `0..5`). SuperPhylo P25 starts with `none_0` and adds four permutations × seeds `1..6`. See [ensemble recipes](docs/ENSEMBLES.md).
 
 ---
 
@@ -35,7 +35,7 @@ make -j16 PORTABLE=1
 # Pure CPU executable (no CUDA Toolkit required; add PORTABLE=1 for generic AVX2 machines)
 make -j16 CPU_ONLY=1
 
-# Install bin/supermuscle (and bin/muscle compatibility symlink) to /usr/local/bin
+# Install the existing bin/supermuscle build to /usr/local/bin
 make install PREFIX=/usr/local
 
 # Clean build artifacts
@@ -61,7 +61,7 @@ Verify your build immediately on the bundled test datasets (`test_data/`):
 # 2. Larger protein family (-super5, CPU vs optional -gpu)
 ./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 16 -output rdrp_cpu.afa
 ./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 16 -gpu -output rdrp_gpu.afa
-sha256sum rdrp_cpu.afa rdrp_gpu.afa   # identical on reference GCC AVX2/FMA builds
+sha256sum rdrp_cpu.afa rdrp_gpu.afa   # compare the two output hashes
 ```
 
 ---
@@ -78,20 +78,21 @@ supermuscle -align proteins.fa -threads 32 -gpu -output aligned.afa
 # Large- and million-scale superfamily alignment (-super5)
 supermuscle -super5 superfamily.fa -threads 32 -gpu -output aligned.afa
 
-# Stratified -super5 perturbation replicates (generates 4 guide-tree permutations per seed)
+mkdir -p reps
+# Four Super5 permutations for one seed
 supermuscle -super5 superfamily.fa -perm all -perturb 1 -threads 32 -gpu -output reps/aln_@.afa
 
 # Nucleotide alignment (-nt) with explicit GPU selection (-gpu_device)
 supermuscle -super5 sequences_nt.fa -nt -threads 32 -gpu -gpu_device 0 -output aligned_nt.afa
 
-# Alignment ensembles (-align EFA) and streaming MaxCC / LetterConf
+# Ensemble analysis from EFA or an ordered list of paths
 supermuscle -align proteins.fa -stratified -threads 32 -gpu -output ensemble.efa
 supermuscle -maxcc ensemble.efa -threads 32 -output maxcc.afa
 supermuscle -maxcc replicate_paths.txt -threads 32 -output maxcc.afa
 supermuscle -letterconf ensemble.efa -ref maxcc.afa -threads 32 -output letterconf.afa
 ```
 
-A `bin/muscle` compatibility symlink pointing to `supermuscle` is created automatically for existing scripts. Run `supermuscle -h` for the full CLI summary.
+The build creates a local `bin/muscle` symlink. A standalone `make install` reuses the existing binary, including a `CPU_ONLY=1` build. Use `make install INSTALL_COMPAT_SYMLINK=1` to install the link too. An existing regular `muscle` file blocks that option. Run `supermuscle -h` for the full CLI summary.
 
 ## Documentation
 
@@ -99,7 +100,7 @@ Full guides live in [`docs/`](docs/README.md):
 
 - [**Installation & Build Guide**](docs/INSTALLATION.md) — Linux source builds (`PORTABLE=1`, `CPU_ONLY=1`, CUDA), `make install`, Docker, and verification
 - [**User Guide**](docs/USER_GUIDE.md) — `-align` vs `-super5`, protein & `-nt` nucleotide recipes, input/output rules, and CLI option reference
-- [**Perturbation Ensembles & MaxCC**](docs/ENSEMBLES.md) — Stratified/diversified ensembles, 25-replicate `-super5` scripts, streaming `-maxcc`, `-letterconf`, and `SuperPhylo` integration
+- [**Perturbation Ensembles & MaxCC**](docs/ENSEMBLES.md) — Stratified/diversified ensembles, 25-replicate `-super5` scripts, path-list `-maxcc`, `-letterconf`, and `SuperPhylo` integration
 - [**CUDA GPU Guide**](docs/GPU_GUIDE.md) — `-gpu` / `-gpu_device`, multi-GPU parallelism, adaptive VRAM planning, logs, and SHA-256 bit-exact verification
 - [**Troubleshooting & FAQ**](docs/TROUBLESHOOTING.md) — HPC portability, RAM/thread tuning, and common errors
 - [**GPU Backend Architecture**](gpu/README.md) — Low-level CUDA kernel layout and developer verification flags

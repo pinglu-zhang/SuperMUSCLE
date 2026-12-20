@@ -1,7 +1,7 @@
 #include "muscle.h"
 
 /***
-Input is "d:/a/res/newbench/out/selectpfams.tsv" from -newbench_selectpfams
+Input is the TSV from -newbench_selectpfams
 
       0           1       2     3        4       5       6
 Uniprot          Sp       L     N       PF      Lo      Hi...
@@ -19,8 +19,7 @@ static map<string, vector<string> > g_DomStrToLines;
 static map<string, uint> g_UpToClusterIndex;
 static MultiSequence g_Seqs;
 static map<string, uint> g_UpToSeqIndex;
-static string g_OutDirFa = "d:/int/newbench/fa/";
-static string g_OutDirTsv= "d:/int/newbench/tsv/";
+static string g_OutDirFa, g_OutDirTsv;
 static set<string> g_DonePFs;
 
 static const uint MIN_SIZE = 10;
@@ -200,6 +199,10 @@ void cmd_newbench_pfamgroups()
 	string Line;
 	vector<string> Fields;
 
+	if (g_Arg1.empty() || opt(input).empty() || opt(output).empty() || opt(output) == "-")
+		Die("Use -newbench_pfamgroups selected.tsv -input seqs.fa -output DIR with fa/ and tsv/ subdirectories");
+	g_OutDirFa = opt(output) + "/fa/";
+	g_OutDirTsv = opt(output) + "/tsv/";
 	g_Seqs.FromFASTA(opt(input));
 	const uint SeqCount = g_Seqs.GetSeqCount();
 	for (uint i = 0; i < SeqCount; ++i)
@@ -208,7 +211,7 @@ void cmd_newbench_pfamgroups()
 		g_UpToSeqIndex[Up] = i;
 		}
 
-	FILE *f = OpenStdioFile(g_Arg1); // "d:/a/res/newbench/out/selectpfams.tsv"
+	FILE *f = OpenStdioFile(g_Arg1);
 	vector<string> Lines;
 
 	map<string, set<string> > PFToDomStrs;

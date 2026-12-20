@@ -72,6 +72,9 @@ void cmd_align()
 		return;
 		}
 
+	if (opt(nt) || opt(amino))
+		Warning("-nt and -amino only apply to -super5. -align detects the alphabet automatically.");
+
 	if (InputSeqCount > 1000)
 		Warning(">1k sequences, may be slow or use excessive memory, consider using -super5");
 
@@ -134,6 +137,8 @@ void cmd_align()
 		return;
 		}
 
+	if (optset_perm && StrToTREEPERM(opt(perm)) == TP_All)
+		Die("-perm all requires -super5 with an @ output pattern");
 	bool Stratified = false;
 	if (opt(stratified))
 		{

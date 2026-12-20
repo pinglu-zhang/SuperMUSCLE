@@ -97,6 +97,7 @@ UNS_OPT(min_core_block_seqs)
 
 FLT_OPT(min_cons_pct)
 FLT_OPT(max_gap_fract)
+FLT_OPT(maxgapfract)
 FLT_OPT(max_gap_fract_row)
 FLT_OPT(minea)
 FLT_OPT(super6_maxpd1)

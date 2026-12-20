@@ -690,6 +690,8 @@ void cmd_super5()
 	if (OutputPattern.empty())
 		Die("Must set -output");
 
+	if (opt(nt) && opt(amino))
+		Die("Choose either -nt or -amino for -super5");
 	bool Nucleo = false;
 	if (opt(nt))
 		Nucleo = true;

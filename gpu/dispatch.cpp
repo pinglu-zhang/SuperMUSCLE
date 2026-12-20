@@ -87,6 +87,8 @@ bool ShouldActivateCudaForInput(const MultiSequence &sequences)
 void ParseBackendOptions(int argc, char **argv)
 {
     MyCmdLine(argc, argv);
+    if (optset_gpu_device && !opt_gpu)
+        Die("-gpu_device requires -gpu. Device selection alone does not enable CUDA.");
     if (optset_align || optset_super5) {
         if (opt_gpu)
             optused_gpu = true;
@@ -108,17 +110,19 @@ void LoadBackendInput(MultiSequence &sequences)
     // When -minsuper delegates from cmd_align() to cmd_super5(), wait for the super5 load.
     if (optset_minsuper && !optset_super5 && sequences.GetSeqCount() >= opt(minsuper))
         return;
-    if (!opt_gpu || (!optset_align && !optset_super5))
+    if (!opt_gpu || (!optset_align && !optset_super5)) {
+        ProgressLog("Backend requested=CPU selected=CPU\n");
         return;
+    }
 
     if (Mega::m_Loaded) {
-        ProgressLog("GPU: skipped (-mega profile inputs use CPU)\n");
+        ProgressLog("Backend requested=CUDA selected=CPU (-mega profile input)\n");
         return;
     }
 
     const bool useGpu = ShouldActivateCudaForInput(sequences);
     if (!useGpu) {
-        ProgressLog("GPU: skipped (workload below GPU threshold, using CPU)\n");
+        ProgressLog("Backend requested=CUDA selected=CPU (workload below GPU threshold)\n");
         return;
     }
 

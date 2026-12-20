@@ -258,7 +258,7 @@ bool ConfigureCudaBackend(int deviceId, bool explicitDevice)
     try {
         const auto &prop = GetCudaDeviceProfile().hardware;
         const double gib = double(prop.totalGlobalMem) / double(1ULL << 30);
-        ProgressLog("GPU: CUDA device %d (%s, %.1f GiB)\n", deviceId, prop.name, gib);
+        ProgressLog("Backend requested=CUDA selected=CUDA device %d (%s, %.1f GiB)\n", deviceId, prop.name, gib);
     } catch (const std::runtime_error &e) {
         cudaGetLastError();
         ReportCudaFallback("device properties", e.what());
@@ -301,7 +301,7 @@ void ReportCudaFallback(const char *stage, const char *reason)
     }
     if (CudaEnvFlag("MUSCLE_CUDA_VERIFY")) Die("CUDA verification interrupted in %s: %s", stage, msg);
     if (shouldWarn)
-        ProgressLog("GPU warning: %s fell back to CPU (%s)\n", stage, msg);
+        ProgressLog("Backend requested=CUDA selected=CPU for %s (%s)\n", stage, msg);
 }
 
 void ReportCudaPairs()

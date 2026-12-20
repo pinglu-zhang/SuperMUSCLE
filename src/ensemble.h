@@ -151,7 +151,7 @@ public:
 	const MSA &GetMSA(uint MSAIndex) const;
 	const string &GetMSAName(uint MSAIndex) const;
 
-	void GetLetterConfsVec(const MSA &Ref, double MaxGapFract,
+	void GetLetterConfsVec(const MSA &Ref,
 	  vector<vector<double> > &LetterConfsVec) const;
 
 private:

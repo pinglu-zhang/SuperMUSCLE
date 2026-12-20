@@ -25,12 +25,20 @@ int main(int argc, char **argv)
 
 	MyCmdLine(argc, argv);
 	if (!opt(quiet))
-		{
 		PrintBanner(stderr);
-		if (argc < 2)
-			return 0;
-		}
 
+	uint CmdCount = 0;
+#define C(x)	if (optset_##x) ++CmdCount;
+#include "cmds.h"
+	if (CmdCount == 0)
+		{
+		fprintf(stderr, "supermuscle: specify a command such as -align or -super5 (see -help)\n");
+		return 1;
+		}
+	if (CmdCount > 1)
+		Die("More than one command specified");
+
+	CheckCommandPaths();
 	SetLogFileName(opt(log));
 	LogProgramInfoAndCmdLine();
 
@@ -52,12 +60,6 @@ int main(int argc, char **argv)
 		ProgressPrefix(true);
 		}
 
-	uint CmdCount = 0;
-#define C(x)	if (optset_##x) ++CmdCount;
-#include "cmds.h"
-	if (CmdCount > 1)
-		Die("More than one command specified");
-
 #define C(x)	\
 	if (optset_##x) \
 		{ \
@@ -67,6 +69,7 @@ int main(int argc, char **argv)
 		cmd_##x(); \
 		CheckUsedOpts(false); \
 		LogElapsedTimeAndRAM(); \
+		SetLogFileName(""); \
 		return 0; \
 		}
 #include "cmds.h"

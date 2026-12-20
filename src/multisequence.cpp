@@ -180,11 +180,7 @@ uint MultiSequence::GetSeqIndex(const string &Label, bool FailOnError) const
 
 bool MultiSequence::GuessIsNucleo() const
 	{
-// If at least MIN_NUCLEO_PCT of the first CHAR_COUNT non-gap
-// letters belong to the nucleotide alphabet, guess nucleo.
-// Otherwise amino.
-	const unsigned CHAR_COUNT = 100;
-	const unsigned MIN_NUCLEO_PCT = 95;
+	// Guess nucleotide when more than 75 of 100 random positions match.
 
 	const unsigned SeqCount = GetSeqCount();
 	uint NucleoCount = 0;

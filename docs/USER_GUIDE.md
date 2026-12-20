@@ -13,7 +13,9 @@ SuperMUSCLE provides two core alignment algorithms:
 | **`-align`** | `2` to `~500` sequences (up to `~1,000` with GPU) | All-pairs Pair-HMM posteriors + ProbCons consistency + iterative refinement | Maximum accuracy on small/medium alignments, structural benchmarks, single-gene families |
 | **`-super5`** | `~500` to `1,000,000+` sequences | Stratified sparse homology-graph clustering + progressive cluster alignment + streaming projection | Viral/bacterial superfamilies (e.g., RdRp, Pfam, 16S), ultra-large phylogenetic datasets |
 
-> **Tip**: You can also let `-align` switch automatically to `-super5` above a threshold with `-minsuper N` (e.g., `-align input.fa -minsuper 500 -output aln.afa`).
+`-align` detects the alphabet automatically. Only `-super5` accepts explicit `-nt` or `-amino`. With `-minsuper N`, an input of at least N sequences switches to Super5, which rejects `-stratified`, `-diversified` and `-replicates`. Use `-super5 -perm all` with `@` in the output pattern to generate four files.
+
+For `-align`, `-stratified -replicates N` gives 4 × N alignments, except that `-replicates 1` takes the single-alignment branch. `-diversified` cycles permutations by `RepIndex % 4` and uses the zero-based index as the seed. `-consiters` defaults to 2, or 3 for protein sets of at most 500 sequences without `-mega` or `-hmmin`. `-threads` is capped by `omp_get_max_threads()`.
 
 ---
 
@@ -44,10 +46,10 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -gpu_device 1 -output aligne
 
 ### Nucleotide Sequences (`-nt`)
 
-SuperMUSCLE automatically detects protein sequences by default. For DNA/RNA inputs, explicitly pass `-nt`:
+For DNA or RNA, use automatic detection with `-align` or specify `-nt` with `-super5`.
 
 ```bash
-supermuscle -align dna.fa -nt -threads 16 -output dna_aligned.afa
+supermuscle -align dna.fa -threads 16 -output dna_aligned.afa
 supermuscle -super5 rna_16s.fa -nt -threads 32 -gpu -output rna_16s_aligned.afa
 ```
 
@@ -83,7 +85,7 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 | :--- | :--- |
 | `-align <FASTA>` | High-accuracy all-pairs consistency alignment (small/medium inputs) |
 | `-super5 <FASTA>` | Scalable sparse-graph clustering + progressive alignment (large/million-scale inputs) |
-| `-maxcc <EFA \| LIST>` | Extract highest expected pairwise consensus replicate (positive BLOSUM62-weighted) |
+| `-maxcc <EFA \| LIST>` | Select by pairwise consensus with protein or nucleotide weights |
 | `-letterconf <EFA>` | Compute per-letter confidence (`0`–`9`) against `-ref <AFA>` |
 | `-disperse <EFA>` | Measure dispersion across an alignment ensemble |
 | `-resample <EFA>` | Resample columns with replacement from an EFA ensemble |
@@ -97,18 +99,18 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| `-output <FILE>` | *(required)* | Output aligned FASTA (`.afa`) or Ensemble FASTA (`.efa`); supports `@` placeholder for per-replicate output |
-| `-threads <N>` | All cores | OpenMP CPU worker thread count |
-| `-gpu` | Off (CPU) | Enable bit-exact CUDA GPU acceleration (`-align` and `-super5`) |
-| `-gpu_device <ID>` | `0` | CUDA GPU device index (0-based) |
-| `-nt` / `-amino` | Auto (protein) | Force nucleotide (`-nt`) or amino acid (`-amino`) alphabet |
-| `-perm <PERM>` | `none` | Guide-tree joining permutation: `none`, `abc`, `acb`, `bca`, or `all` (with `@` in `-output`) |
+| `-output <FILE>` | Required for alignment | `-` writes to stdout. Use `@` for per-replicate files |
+| `-threads <N>` | CPU cores | Limited by the OpenMP maximum |
+| `-gpu` | Off (CPU) | Request CUDA acceleration (`-align` and `-super5`) |
+| `-gpu_device <ID>` | `0` | Zero-based device, requires `-gpu` |
+| `-nt` / `-amino` | Auto | Force nucleotide or protein for `-super5` only |
+| `-perm <PERM>` | `none` | `none`, `abc`, `acb`, `bca`. Use `all` only with `-super5` and `@` |
 | `-perturb <SEED>` | `0` | HMM parameter perturbation seed (`0` = unperturbed default; `1, 2, ...` = perturbed) |
 | `-hmmin <FILE>` | Built-in | Custom Pair-HMM parameter file |
-| `-stratified` | Off | (`-align`) Generate stratified ensemble (`4 × replicates`, one per guide-tree permutation) |
-| `-diversified` | Off | (`-align`) Generate diversified ensemble (random permutations & HMM perturbations) |
+| `-stratified` | Off | `-align`, four permutations per seed unless N=1 |
+| `-diversified` | Off | `-align`, cycle permutations with successive seeds |
 | `-replicates <N>` | `4` / `100` | (`-align`) Replicate count for `-stratified` (per perm) or `-diversified` |
-| `-consiters <N>` | `2` / `3` | Number of consistency iterations |
+| `-consiters <N>` | `2` / `3` | Three for eligible small protein sets, two otherwise |
 | `-refineiters <N>` | `100` | Maximum iterative refinement steps |
 | `-log <FILE>` | None | Write detailed runtime, memory, and GPU transfer telemetry log |
 | `-quiet` | Off | Suppress banner, progress bar, and non-fatal stderr output |

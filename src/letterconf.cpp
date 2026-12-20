@@ -11,10 +11,10 @@ void WriteLetterConfHTML(const string &FileName,
 void WriteLetterConfJalView(const string &FileName,
   const MSA &Ref, const MSA &ConfAln);
 
-void Ensemble::GetLetterConfsVec(const MSA &Ref, double MaxGapFract,
+void Ensemble::GetLetterConfsVec(const MSA &Ref,
   vector<vector<double> > &LetterConfsVec) const
 	{
-	(void) MaxGapFract;
+	// Letter confidence uses all eligible reference columns.
 	const uint TestMSACount = GetMSACount();
 	const uint RefSeqCount = Ref.GetSeqCount();
 	const uint RefColCount = Ref.GetColCount();
@@ -259,7 +259,8 @@ void cmd_letterconf()
 	const string EnsembleFileName = opt(letterconf);
 	const string RefFileName = opt(ref);
 
-	double MaxGapFract = optd(max_gap_fract, 1.0);
+	if (optset_max_gap_fract || optset_maxgapfract)
+		Warning("Gap fraction options apply to -resample and are ignored for letter confidence");
 
 	string Name;
 	GetBaseName(RefFileName.c_str(), Name);
@@ -277,7 +278,7 @@ void cmd_letterconf()
 	E.FromFile(EnsembleFileName);
 
 	vector<vector<double> > LetterConfsVec;
-	E.GetLetterConfsVec(Ref, MaxGapFract, LetterConfsVec);
+	E.GetLetterConfsVec(Ref, LetterConfsVec);
 	asserta(SIZE(LetterConfsVec) == RefSeqCount);
 	asserta(SIZE(LetterConfsVec[0]) == RefColCount);
 
@@ -293,12 +294,18 @@ void cmd_letterconf()
 		for (uint RefColIndex = 0; RefColIndex < RefColCount; ++RefColIndex)
 			{
 			char c = Row[RefColIndex];
-			if (isgap(c))
-				continue;
-			Row[RefColIndex] = ConfToChar_1(Confs[RefColIndex]);
+			Row[RefColIndex] = isgap(c) ? '-' :
+			  char('0' + min(9u, uint(10 * Confs[RefColIndex])));
 			}
 		}
-	ConfAln.ToFASTAFile(opt(output));
+	if (!opt(output).empty())
+		{
+		FILE *fOut = CreateStdioFile(opt(output));
+		ConfAln.ToFASTAFile(fOut);
+		CloseStdioFile(fOut);
+		}
+	else if (!NeedPC)
+		Die("Specify -output, -html or -jalview for letter confidence");
 	if (NeedPC)
 		{
 		WriteLetterConfHTML(opt(html), RefPC, ConfAln);
@@ -311,7 +318,8 @@ void cmd_addletterconfseq()
 	const string EnsembleFileName = g_Arg1;
 	const string RefFileName = opt(ref);
 
-	double MaxGapFract = optd(max_gap_fract, 1.0);
+	if (optset_max_gap_fract || optset_maxgapfract)
+		Warning("Gap fraction options apply to -resample and are ignored for letter confidence");
 
 	string Name;
 	GetBaseName(RefFileName.c_str(), Name);
@@ -327,7 +335,7 @@ void cmd_addletterconfseq()
 	E.FromFile(EnsembleFileName);
 
 	vector<vector<double> > LetterConfsVec;
-	E.GetLetterConfsVec(Ref, MaxGapFract, LetterConfsVec);
+	E.GetLetterConfsVec(Ref, LetterConfsVec);
 	asserta(SIZE(LetterConfsVec) == RefSeqCount);
 	asserta(SIZE(LetterConfsVec[0]) == RefColCount);
 

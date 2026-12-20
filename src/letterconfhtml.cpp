@@ -182,6 +182,7 @@ void WriteLetterConfHTML(const string &FileName, const MSA &Ref, const MSA &Conf
 		fprintf(fOut, "<br />\n");
 		}
 	HTML_Foot(fOut);
+	CloseStdioFile(fOut);
 	}
 
 void cmd_letterconf_html()
@@ -192,7 +193,7 @@ void cmd_letterconf_html()
 	ConfAln.FromFASTAFile(opt(letterconf_html));
 	g_FASTA_AllowDigits = false;
 
-	const string &RefFileName = opt(output);
+	const string &RefFileName = opt(ref);
 	if (RefFileName.empty())
 		Die("Must set -ref");
 	MSA Ref;

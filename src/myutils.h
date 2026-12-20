@@ -157,6 +157,8 @@ void GetVersionString(string &s);
 
 // Stdio functions without "nr of bytes" arg.
 FILE *OpenStdioFile(const string &FileName);
+void CheckDistinctFiles(const string &Output, const string &Other);
+void CheckCommandPaths();
 FILE *CreateStdioFile(const string &FileName);
 void CloseStdioFile(FILE *f);
 bool ReadLineStdioFile(FILE *f, string &Line);

@@ -1,7 +1,5 @@
 # Contributing to SuperMUSCLE
 
-Thank you for your interest in contributing to **SuperMUSCLE**!
-
 ## Reporting Issues
 
 Please open an issue at <https://github.com/pinglu-zhang/SuperMUSCLE/issues> and include:
@@ -16,9 +14,9 @@ Please open an issue at <https://github.com/pinglu-zhang/SuperMUSCLE/issues> and
 - **CPU/GPU Bit-Exactness**: Any change touching alignment, clustering, consistency, or progressive projection must preserve bit-for-bit (`SHA-256` identical) FASTA parity between `CPU_ONLY=1` and `-gpu` builds on Linux x86_64 GCC AVX2/FMA.
 - **Keep `src/` Clean of CUDA Dependencies**: GPU integration hooks live in `gpu/integration/*.patch` and must apply cleanly with `patch --fuzz=0`.
 - **Before Opening a Pull Request**:
-  1. Build both `make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1` and (if CUDA is available) `make -j"$(nproc)" PORTABLE=1`.
+  1. Build both `make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1 TARGET=bin/supermuscle_cpu` and (if CUDA is available) `make -j"$(nproc)" PORTABLE=1`.
   2. Run smoke checks on `test_data/fa/BB11001` and `test_data/rdrp/rdrp.fa`.
-  3. On CUDA machines, verify bit-exact parity with:
+  3. On CUDA machines, compare FASTA bytes and require evidence of device work.
      ```bash
      python3 test_scripts/check_cuda_protein.py ./bin/supermuscle_cpu ./bin/supermuscle super5 test_data/rdrp/rdrp.fa --threads 16 --require-device-work
      ```

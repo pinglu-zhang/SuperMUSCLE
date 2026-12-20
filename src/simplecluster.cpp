@@ -9,21 +9,6 @@
 // Total 2N-1 nodes.
 // Node (2N-2) is root.
 
-/***
-Balibase blosum62
-[master dc9b867] Muscle3 with DOSC to use SimpleCluster
--bench d:/a/res/balibase/info/sets.txt -refdir d:/a/res/balibase/ref
-  -log bench.log -linkage max
-
-min     AvgQ=0.836 AvgTC=0.537 N=386
-biased  AvgQ=0.835 AvgTC=0.538 N=386 b=0.05
-biased  AvgQ=0.834 AvgTC=0.535 N=386 b=0.1
-biased  AvgQ=0.832 AvgTC=0.534 N=386 b=0.2
-avgs    AvgQ=0.820 AvgTC=0.506 N=386
-avg     AvgQ=0.818 AvgTC=0.504 N=386
-max     AvgQ=0.808 AvgTC=0.480 N=386
-***/
-
 float SimpleCluster::GetDist(uint i, uint j) const
 	{
 	asserta(i < SIZE(m_DistMx));

@@ -61,18 +61,6 @@ static char ReadFirstNonSpaceChar_MaxCC(const string &FileName)
 		}
 	}
 
-static void CheckNotSameFile_MaxCC(const string &OutPath, const string &InPath)
-	{
-	if (OutPath == InPath)
-		Die("Output file %s overwrites input file %s", OutPath.c_str(), InPath.c_str());
-#ifndef _MSC_VER
-	struct stat stOut, stIn;
-	if (stat(OutPath.c_str(), &stOut) == 0 && stat(InPath.c_str(), &stIn) == 0 &&
-	  stOut.st_dev == stIn.st_dev && stOut.st_ino == stIn.st_ino)
-		Die("Output file %s overwrites input file %s", OutPath.c_str(), InPath.c_str());
-#endif
-	}
-
 static void SeekFile64_MaxCC(FILE *f, uint64 Pos, const string &FileName)
 	{
 #ifdef _MSC_VER
@@ -98,7 +86,8 @@ static void WriteOutputAtomically_MaxCC(const string &OutputFileName, Fn &&write
 		FILE *fOut = (OutputFileName == "-") ? stdout : fopen(OutputFileName.c_str(), "wb");
 		if (fOut == 0)
 			Die("Cannot create %s, errno=%d %s", OutputFileName.c_str(), errno, strerror(errno));
-		setvbuf(fOut, NULL, _IOFBF, 1 << 22);
+		if (fOut != stdout)
+			setvbuf(fOut, NULL, _IOFBF, 1 << 22);
 		write_body(fOut);
 		bool Bad = (fflush(fOut) != 0 || ferror(fOut) != 0);
 		int Err = errno;
@@ -118,7 +107,7 @@ static void WriteOutputAtomically_MaxCC(const string &OutputFileName, Fn &&write
 	const int pid = (int) getpid();
 #endif
 	string TmpFileName = OutputFileName + ".tmp." + std::to_string(pid);
-	FILE *fOut = fopen(TmpFileName.c_str(), "wb");
+	FILE *fOut = fopen(TmpFileName.c_str(), "wbx");
 	if (fOut == 0)
 		Die("Cannot create %s, errno=%d %s", TmpFileName.c_str(), errno, strerror(errno));
 	setvbuf(fOut, NULL, _IOFBF, 1 << 22);
@@ -712,14 +701,14 @@ static void ComputeExpectedPairConsensus(
 
 static void RunMaxCCStreamingFromPaths(const string &ListFileName, const string &OutputFileName)
 	{
-	CheckNotSameFile_MaxCC(OutputFileName, ListFileName);
+	CheckDistinctFiles(OutputFileName, ListFileName);
 	vector<string> Paths;
 	ReadStringsFromFile(ListFileName, Paths);
 	const uint MSACount = SIZE(Paths);
 	if (MSACount == 0)
 		Die("Ensemble is empty");
 	for (uint m = 0; m < MSACount; ++m)
-		CheckNotSameFile_MaxCC(OutputFileName, Paths[m]);
+		CheckDistinctFiles(OutputFileName, Paths[m]);
 
 	vector<string> Names = Paths;
 	if (opt(basename))
@@ -973,7 +962,7 @@ void cmd_maxcc()
 	const string &OutputFileName = opt(output);
 	if (OutputFileName.empty())
 		Die("Must set -output");
-	CheckNotSameFile_MaxCC(OutputFileName, InputFileName);
+	CheckDistinctFiles(OutputFileName, InputFileName);
 
 	if (ReadFirstNonSpaceChar_MaxCC(InputFileName) != '<')
 		{

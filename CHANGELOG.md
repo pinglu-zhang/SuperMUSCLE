@@ -11,12 +11,12 @@ SuperMUSCLE is a derivative work continuing development of [MUSCLE5](https://git
   - Opt-in `-gpu` and `-gpu_device N` acceleration across NVIDIA architectures (`sm_75` through `sm_120`, with `PORTABLE=1` multi-arch fatbin + `-march=x86-64-v3`).
   - Zero CUDA driver/runtime dependency for default CPU runs (`libcudart_static` deferred via `gpu/on_demand.ld`).
   - Hardware-adaptive runtime planning scaling tiles, worker concurrency, and memory budgets to live SM count, L2 cache, and free VRAM.
-  - Bit-for-bit (`SHA-256` identical) CPU/GPU reproducibility on reference Linux x86_64 GCC AVX2/FMA builds across `-align` and `-super5` (protein & `-nt` nucleotide).
+  - `test_scripts/check_cuda_protein.py` compares the CPU, CUDA and verification outputs for a specified alignment. Use `--require-device-work` to check offload.
 - **Million-Scale Sparse Homology-Graph Alignment (`-super5`)**:
   - Length-normalized k-mer retrieval, bounded sparse star/overlap-forest clustering, wide-core guide tree linkage, shared-column refinement, member re-homing, and annotation-free multi-domain length safeguards.
 - **High-Throughput CPU & Ensemble Optimizations**:
-  - SIMD/AVX2 rolling Pair-HMM with guarded diagonal banding, transposed/blocked sparse consistency, wavefront progressive joins, and lossless streaming FASTA projection (`TransAln`).
-  - Parallel EFA loading, bounded-memory streaming `-maxcc` (positive BLOSUM62-weighted pairwise consensus over EFA or replicate path lists), and atomic `-letterconf`.
+  - SIMD/AVX2 rolling Pair-HMM, blocked sparse consistency, wavefront progressive joins and streaming FASTA projection.
+  - `-maxcc` loads EFA input into memory. A text list of paths streams alignments, one path per line. Both modes score up to 2,048 sequences selected by label hash. Nucleotide alignments use unit pair weights, proteins use positive BLOSUM62 weights.
 - **Release Packaging & CI**:
   - Updated `SuperMUSCLE` startup banner, `-version`, and `-h` documentation (while preserving upstream MUSCLE5 copyright attribution).
   - Portable `PORTABLE=1` build target (`-march=x86-64-v3`), `Dockerfile`, and GitHub Actions Linux x86_64 CI build + smoke tests.

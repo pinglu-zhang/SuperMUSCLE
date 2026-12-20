@@ -16,6 +16,10 @@ void cmd_disperse()
 	double D_Cols;
 	E.GetDispersion(MaxGapFract, D_LP, D_Cols);
 
-	ProgressLog("@disperse file=%s D_LP=%.4g D_Cols=%.4g\n",
+	string Result;
+	Ps(Result, "@disperse file=%s D_LP=%.4g D_Cols=%.4g\n",
 	  FileName.c_str(), D_LP, D_Cols);
+	fputs(Result.c_str(), stdout);
+	CloseStdioFile(stdout);
+	Log("%s", Result.c_str());
 	}

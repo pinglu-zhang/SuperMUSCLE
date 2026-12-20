@@ -1,13 +1,13 @@
 Align FASTA input, write aligned FASTA (AFA) output:
-    muscle -align input.fa -output aln.afa
+    supermuscle -align input.fa -output aln.afa
 
 Align large input using Super5 algorithm if -align is too expensive,
 typically needed with more than a few hundred sequences:
-    muscle -super5 input.fa -output aln.afa
+    supermuscle -super5 input.fa -output aln.afa
 
 Single replicate alignment:
-    muscle -align input.fa -perm PERM -perturb SEED -output aln.afa
-    muscle -super5 input.fa -perm PERM -perturb SEED -output aln.afa
+    supermuscle -align input.fa -perm PERM -perturb SEED -output aln.afa
+    supermuscle -super5 input.fa -perm PERM -perturb SEED -output aln.afa
         PERM is guide tree permutation none, abc, acb, bca (default none).
         SEED is perturbation seed 0, 1, 2... (default 0 = don't perturb).
 
@@ -17,19 +17,24 @@ Note -super5 does not support .efa output, to get an ensemble you can
   (1) run several times with different -perm and -perturb options, or
   (2) use -perm all, then four output files will be generated, one for
         each guide tree permutation (use @ in the output filename).
-    muscle -align input.fa -stratified -output stratified_ensemble.efa
-    muscle -align input.fa -diversified -output diversified_ensemble.afa
+    supermuscle -align input.fa -stratified -output stratified_ensemble.efa
+    supermuscle -align input.fa -diversified -output diversified_ensemble.efa
+
+    -output - writes to stdout. Use a pattern with @ for -super5 -perm all.
+    -nt and -amino apply to -super5. -align detects the alphabet.
+    -align -minsuper N switches to Super5 at N or more sequences.
+    -super5 rejects -stratified, -diversified and -replicates.
 
     -replicates N
-        Number of replicates, defaults 4, 100, 100 for stratified,
-          diversified, resampled. With -stratified there is one
-          replicate per guide tree permutation, total is 4 x N.
+        -stratified generates 4 x N alignments (default N=4).
+        -diversified generates N, cycling permutations (default N=100).
+        With N=1, -align writes a single alignment. -resample defaults to 100.
 
 Generate resampled ensemble from existing ensemble by sampling columns
 with replacement:
-    muscle -resample ensemble.efa -output resampled.efa
+    supermuscle -resample ensemble.efa -output resampled.efa
 
-    -maxgapfract F
+    -max_gap_fract F (alias -maxgapfract F)
        Maximum fraction of gaps in a column (F=0..1, default 0.5).
 
     -minconf CC
@@ -39,26 +44,27 @@ If ensemble output filename has @, then one FASTA file is generated
 for each replicate where @ is replaced by perm.s, otherwise all replicates
 are written to one EFA file.
 
-Calculate disperson of an ensemble:
-    muscle -disperse ensemble.efa
+Write ensemble dispersion to stdout
+    supermuscle -disperse ensemble.efa
 
-Extract replicate with highest total CC (diversified input recommended):
-    muscle -maxcc ensemble.efa -output maxcc.afa
+Select the MaxCC replicate from an EFA or a text list of alignment paths
+    supermuscle -maxcc ensemble.efa -output maxcc.afa
+    supermuscle -maxcc filenames.txt -output maxcc.afa
 
 Extract aligned FASTA files from EFA file:
-    muscle -efa_explode ensemble.efa
+    supermuscle -efa_explode ensemble.efa
 
 Convert FASTA to EFA, input has one filename per line:
-    muscle -fa2efa filenames.txt -output ensemble.efa
+    supermuscle -fa2efa filenames.txt -output ensemble.efa
 
 Update ensemble by adding two sequences of digits to each replicate, digits
 are column confidence (CC) values, e.g. "73" means CC=0.73, "++" is CC=1.0:
-    muscle -addconfseq ensemble.efa -output ensemble_cc.efa
+    supermuscle -addconfseq ensemble.efa -output ensemble_cc.efa
 
 Calculate letter confidence (LC) values, -ref specifies the alignment to
 compare against the ensemble (e.g. from -maxcc), output is in aligned
 FASTA format with LC values 0, 1 ... 9 instead of letters:
-    muscle -letterconf ensemble.efa -ref aln.afa -output letterconf.afa
+    supermuscle -letterconf ensemble.efa -ref aln.afa -output letterconf.afa
 
     -html aln.html
         Alignment colored by LC in HTML format.
@@ -66,5 +72,6 @@ FASTA format with LC values 0, 1 ... 9 instead of letters:
     -jalview aln.features
         Jalview feature file with LC values and colors.
 
-More documentation at:
-    https://drive5.com/muscle
+Documentation
+    https://github.com/pinglu-zhang/SuperMUSCLE
+    https://drive5.com/muscle5/manual

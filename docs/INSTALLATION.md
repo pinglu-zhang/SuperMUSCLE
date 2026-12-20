@@ -10,7 +10,7 @@ SuperMUSCLE compiles into a single self-contained Linux x86_64 executable (`bin/
 | :--- | :--- |
 | **Operating System** | Linux x86_64 |
 | **CPU** | x86_64 with `AVX2` and `FMA` instruction sets (Intel Haswell 2013+ / AMD Excavator 2015+) |
-| **Host Build Tools** | `g++` (GCC 9.4+ recommended), `make`, GNU `ld`, GNU `patch`, `sed` |
+| **Host Build Tools** | `g++` (GCC 9.4+ for the host CPU build, GCC 11+ for `PORTABLE=1`), `make`, GNU `ld`, GNU `patch`, `sed` |
 | **CUDA Toolkit** *(optional)* | CUDA Toolkit 12.x (`nvcc` + `libcudart_static.a`) for unified CPU+GPU builds |
 | **NVIDIA Driver** *(runtime, optional)* | Only required when passing `-gpu`; default CPU runs require **no NVIDIA driver or CUDA runtime** |
 
@@ -78,7 +78,9 @@ make -j"$(nproc)" ARCH_FLAGS="-march=x86-64-v3"
 
 ## 3. Installing to `PATH`
 
-Install `supermuscle` (and the `muscle` compatibility symlink) system-wide or into a user prefix:
+A standalone `make install` copies the existing executable, preserving the last build flags. After `make CPU_ONLY=1`, installation needs no CUDA toolkit. Run the build again before installing if sources or flags change. With no binary present, install builds it using the supplied make variables.
+
+Only `supermuscle` is installed by default. The local `bin/muscle` symlink stays in the build tree. To install a compatibility link, use `make install INSTALL_COMPAT_SYMLINK=1`. This option refuses to replace a regular file or directory named `muscle`.
 
 ```bash
 # System-wide (/usr/local/bin)
@@ -145,3 +147,34 @@ Expected output of `-version`:
 SuperMUSCLE 1.0.0 (based on MUSCLE 5.3).linux64 [<git-rev>]
 Built <Date> <Time>
 ```
+
+## Install all three repositories
+
+Start in an empty directory on Linux x86-64 with Git, GNU Make, GNU patch, CMake, GCC 11+ with OpenMP and Python 3.9+ with venv. SuperPhylo uses C++17 with [floating-point `std::from_chars`](https://gcc.gnu.org/gcc-11/changes.html). The tree engine itself uses C++11. These independent clones build CPU executables for the current host.
+
+```bash
+PREFIX="$HOME/.local"
+git clone https://github.com/pinglu-zhang/SuperMUSCLE.git muscle
+git clone https://github.com/pinglu-zhang/SuperFastTree.git superFastTree
+git clone https://github.com/pinglu-zhang/SuperPhylo.git SuperPhylo
+
+make -C muscle -j"$(nproc)" CPU_ONLY=1
+make -C muscle install PREFIX="$PREFIX"
+cmake -S superFastTree -B superFastTree/build-cpu -DCMAKE_BUILD_TYPE=Release -DUSE_CUDA=OFF
+cmake --build superFastTree/build-cpu --parallel "$(nproc)"
+cmake --install superFastTree/build-cpu --prefix "$PREFIX"
+make -C SuperPhylo -j"$(nproc)"
+make -C SuperPhylo install PREFIX="$PREFIX"
+
+python3 -m venv "$PREFIX/share/superphylo/venv"
+"$PREFIX/share/superphylo/venv/bin/python" -m pip install ./SuperPhylo
+export PATH="$PREFIX/share/superphylo/venv/bin:$PREFIX/bin:$PATH"
+supermuscle -version
+superFastTree --version
+supermre --version
+superphylo-diag --version
+superphylo --version
+superphylo check --strict
+```
+
+Keep both PATH entries in future shells. `check --strict` verifies the required executable identities. Inspect `ready_gpu` separately for CUDA. To test the three source trees together on an x86-64-v3 host, run `bash SuperPhylo/tests/verify_release.sh cpu` from the parent directory.

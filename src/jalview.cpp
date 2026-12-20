@@ -90,4 +90,5 @@ void WriteLetterConfJalView(const string &FileName,
 			}
 		}
 	fprintf(fOut, "ENDGROUP	Muscle5_LetterConfs\n");
+	CloseStdioFile(fOut);
 	}

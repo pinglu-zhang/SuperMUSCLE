@@ -3,9 +3,6 @@
 #include "m3alnparams.h"
 #include "muscle3.h"
 
-// -replicates 4  testdir=d:/int/balibase/aln/mawc_m3efa/ n=386 avgq=0.8385       avgtc=0.5463
-// -replicates 16 testdir=d:/int/balibase/aln/mawc_m3efa/ n=386 avgq=0.8450       avgtc=0.5500
-// -replicates 64 testdir=d:/int/balibase/aln/mawc_m3efa/ n=386 avgq=0.8466       avgtc=0.5548
 
 void cmd_m3ensemble()
 	{

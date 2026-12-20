@@ -64,7 +64,6 @@ static map<FILE *, string> FileToFileName;
 const unsigned MY_IO_BUFSIZ = 32000;
 const unsigned MAX_FORMATTED_STRING_LENGTH = 64000;
 
-static char *g_IOBuffers[256];
 static time_t g_StartTime = time(0);
 extern vector<string> g_Argv;
 static double g_PeakMemUseBytes;
@@ -179,28 +178,11 @@ const char *BaseName(const char *PathName)
 
 static void AllocBuffer(FILE *f)
 	{
-#if	DEBUG
+#if DEBUG
 	setbuf(f, 0);
 #else
-	int fd = fileno(f);
-	if (fd < 0 || fd >= 256)
-		return;
-	if (g_IOBuffers[fd] == 0)
-		g_IOBuffers[fd] = myalloc(char, MY_IO_BUFSIZ);
-	setvbuf(f, g_IOBuffers[fd], _IOFBF, MY_IO_BUFSIZ);
-#endif
-	}
-
-static void FreeBuffer(FILE *f)
-	{
-#if	0
-	int fd = fileno(f);
-	if (fd < 0 || fd >= 256)
-		return;
-	if (g_IOBuffers[fd] == 0)
-		return;
-	myfree(g_IOBuffers[fd]);
-	g_IOBuffers[fd] = 0;
+	// Let stdio own the buffer until fclose finishes flushing it.
+	setvbuf(f, nullptr, _IOFBF, MY_IO_BUFSIZ);
 #endif
 	}
 
@@ -368,19 +350,55 @@ FILE *OpenStdioFile(const string &FileName)
 	return f;
 	}
 
+void CheckDistinctFiles(const string &Output, const string &Other)
+	{
+	if (Output.empty() || Other.empty())
+		return;
+	bool Same = Output == Other;
+#ifndef _WIN32
+	struct stat a, b;
+	Same = Same || (stat(Output.c_str(), &a) == 0 && stat(Other.c_str(), &b) == 0 &&
+	  a.st_dev == b.st_dev && a.st_ino == b.st_ino);
+#endif
+	if (Same)
+		Die("Output path %s conflicts with %s", Output.c_str(), Other.c_str());
+	}
+
+static void CheckInputPaths(const string &Output)
+	{
+	for (const string *Input : {&opt_align, &opt_super5, &opt_maxcc, &opt_letterconf,
+	  &opt_letterconf_html, &opt_ref, &opt_hmmin, &opt_efa_explode, &opt_resample})
+		CheckDistinctFiles(Output, *Input);
+	}
+
+void CheckCommandPaths()
+	{
+	const string *Outputs[] = {&opt_log, &opt_output, &opt_html, &opt_jalview};
+	for (unsigned i = 0; i < 4; ++i)
+		{
+		CheckInputPaths(*Outputs[i]);
+		for (unsigned j = 0; j < i; ++j)
+			CheckDistinctFiles(*Outputs[i], *Outputs[j]);
+		}
+	}
+
 FILE *CreateStdioFile(const string &FileName)
 	{
 	if (FileName == "")
 		// Die("Missing output file name");
 		return 0;
 
+	if (FileName == "-")
+		return stdout;
+
+	// Also check replicate names expanded after option parsing.
+	CheckInputPaths(FileName);
+	if (g_fLog)
+		CheckDistinctFiles(FileName, opt_log);
 	FILE *f = fopen(FileName.c_str(), "wb+");
 	if (0 == f)
 		Die("Cannot create %s, errno=%d %s",
 		  FileName.c_str(), errno, strerror(errno));
-	const unsigned MYBUFFSZ = 262144+8;
-	char *buf = (char *) malloc(MYBUFFSZ);
-	setvbuf(f, buf, _IOFBF, MYBUFFSZ);   
 	AllocBuffer(f);
 	FileToFileName[f] = FileName;
 	return f;
@@ -716,18 +734,26 @@ void RenameStdioFile(const string &FileNameFrom, const string &FileNameTo)
 void FlushStdioFile(FILE *f)
 	{
 	int Ok = fflush(f);
-	if (Ok != 0)
-		Die("fflush(%p)=%d,", f, Ok);
+	if (Ok != 0 || ferror(f))
+		Die("Cannot flush output stream, errno=%d", errno);
 	}
 
 void CloseStdioFile(FILE *f)
 	{
 	if (f == 0)
 		return;
-	int Ok = fclose(f);
-	if (Ok != 0)
-		Die("fclose(%p)=%d", f, Ok);
-	FreeBuffer(f);
+	if (f == stdout || f == stderr)
+		{
+		if (fflush(f) != 0 || ferror(f))
+			Die("Cannot flush standard stream, errno=%d", errno);
+		return;
+		}
+	// fclose flushes pending writes. Check earlier buffered I/O errors as well.
+	bool Bad = ferror(f) != 0;
+	string Name = FileToFileName[f];
+	FileToFileName.erase(f);
+	if (fclose(f) != 0 || Bad)
+		Die("I/O failure closing %s, errno=%d", Name.c_str(), errno);
 	}
 
 uint32 GetStdioFilePos32(FILE *f)
@@ -895,13 +921,15 @@ FILE *g_fLog = 0;
 
 void SetLogFileName(const string &FileName)
 	{
-	if (g_fLog != 0)
-		CloseStdioFile(g_fLog);
+	FILE *Previous = g_fLog;
 	g_fLog = 0;
+	if (Previous)
+		CloseStdioFile(Previous);
 	if (FileName.empty())
 		return;
+	if (FileName == "-")
+		Die("-log requires a named file. Use -output - for stdout.");
 	g_fLog = CreateStdioFile(FileName);
-	setbuf(g_fLog, 0);
 	}
 
 void Log(const char *Format, ...)
@@ -929,8 +957,6 @@ void Die_(const char *Format, ...)
 
 	string Msg;
 
-	if (g_fLog != 0)
-		setbuf(g_fLog, 0);
 	myvstrprintf(Msg, Format, ArgList);
 
 	//fprintf(stderr, "\n\n");
@@ -975,8 +1001,9 @@ void Warning_(const char *Format, ...)
 
 	const char *szStr = Msg.c_str();
 
-	fprintf(stderr, "\nWARNING: %s\n\n", szStr);
-	if (g_fLog != stdout)
+	if (!opt(quiet))
+		fprintf(stderr, "\nWARNING: %s\n\n", szStr);
+	if (g_fLog)
 		{
 		Log("\nWARNING: %s\n", szStr);
 		fflush(g_fLog);
@@ -2455,13 +2482,6 @@ static bool TryStrOpt(const char *OptName, const char *Value)
 
 void MyCmdLine(int argc, char **argv)
 	{
-	if (argc == 1)
-		{
-		void Usage(FILE *f);
-		Usage(stdout);
-		exit(0);
-		}
-
 	for (unsigned i = 0; i < (unsigned) argc; )
 		{
 		const string &Arg = argv[i];
@@ -2532,6 +2552,8 @@ void MyCmdLine(int argc, char **argv)
 				continue;
 				}
 			
+			if (LongName == "gpu_device")
+				CmdLineErr("-gpu_device requires -gpu and a CUDA-enabled build");
 			CmdLineErr("Unknown option %s", LongName.c_str());
 			}
 		else if ((byte) Arg[0] > 127)

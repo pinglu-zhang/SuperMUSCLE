@@ -3,16 +3,6 @@
 #include "m3alnparams.h"
 #include "muscle3.h"
 
-/***
-Default Muscle3 progressive
-testdir=d:/int/balibase/aln/m3/ n=386 avgq=0.8354       avgtc=0.5412
-
-m3select variants
-[bafeef2] testdir=d:/int/balibase/aln/m3select/ n=386 avgq=0.8418 avgtc=0.5444 16 replicates, various substmxs, perturb everything
-[613b055] testdir=d:/int/balibase/aln/m3select/ n=386 avgq=0.8397 avgtc=0.5456 16 replicates, B62:0 only, perturb distmx only
-[859cadb] testdir=d:/int/balibase/aln/m3select/ n=386 avgq=0.8354 avgtc=0.5381 64 replicates, B62:0 only, perturb distmx only
-***/
-
 void cmd_m3select()
 	{
 	const string &FastaFN = g_Arg1;

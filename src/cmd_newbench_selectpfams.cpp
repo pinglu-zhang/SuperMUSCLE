@@ -6,9 +6,6 @@ void GetMSAColAlignedVec(const MSA &Aln,
   vector<bool> &AlignedVec, ptr_GetMSAColIsAligned pFn);
 MSA *SqueezeInserts(const MSA &Aln, ptr_GetMSAColIsAligned pFn);
 
-static const char *PFAMRegionsTsvFN =
-  "d:/int/afdb_swissprot_bali/out/pfam_regions_intersect.tsv";
-
 static const uint MIN_SEQ_COUNT = 8;
 static const uint MIN_CORE_COL_COUNT = 10;
 static const double MIN_PRIMARY_CORE_FRACT = 0.666;
@@ -20,7 +17,7 @@ static uint g_NOK = 0;
 static FILE *g_fRep = 0;
 
 /***
-head /d/int/afdb_swissprot_bali/out/pfam_regions_intersect.tsv
+Input columns in regions.tsv
 0       1               2       3       4       5
 Uniprot Swissprot       PF      Lo		Hi		Length
 P25344  STE50_YEAST     PF09235 30      104     346
@@ -32,10 +29,6 @@ P27577  ETS1_MOUSE      PF02198 53      136     440
 Q93Z38  TAR4_ARATH      PF04863 33      89      463
 ***/
 
-// d:/int/afdb_swissprot_bali/pfams/PF00012/mustang.afa
-// d:/int/afdb_swissprot_bali/pfams/PF00012/id90.fa
-static string g_PfamsDir = "d:/int/afdb_swissprot_bali/pfams/";
-static string g_OutDir = "d:/int/newbench/";
 
 static string g_PF;
 static uint g_PFix;
@@ -141,7 +134,7 @@ static uint GetUpix(const string &Up, bool NewOk)
 
 static void ReadPFAMRegions()
 	{
-	FILE *f = OpenStdioFile(PFAMRegionsTsvFN);
+	FILE *f = OpenStdioFile(opt(input));
 	string Line;
 	vector<string> Fields;
 	while (ReadLineStdioFile(f, Line))
@@ -177,6 +170,7 @@ static void ReadPFAMRegions()
 		asserta(Upix < SIZE(g_UpixToRegionixs));
 		g_UpixToRegionixs[Upix].push_back(Regionix);
 		}
+	CloseStdioFile(f);
 	}
 
 static bool HasPrimaryPFRepeat(const MSA &Aln)
@@ -986,8 +980,11 @@ static bool SelectUp(FILE *f, uint Upix)
 
 void cmd_newbench_selectpfams()
 	{
-	FILE *f = CreateStdioFile(g_Arg1);
+	if (g_Arg1.empty() || opt(input).empty())
+		Die("Use -newbench_selectpfams selected.tsv -input regions.tsv");
+	CheckDistinctFiles(g_Arg1, opt(input));
 	ReadPFAMRegions();
+	FILE *f = CreateStdioFile(g_Arg1);
 	const uint UpCount = SIZE(g_UniqueUps);
 	uint SelectedCount = 0;
 	for (uint Upix = 0; Upix < UpCount; ++Upix)

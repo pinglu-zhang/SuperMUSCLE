@@ -19,12 +19,12 @@
   - If you have CUDA: pass `CUDA_HOME=$(dirname $(dirname $(which nvcc)))` to `make`.
   - If you only need CPU execution: build with `make -j16 CPU_ONLY=1`.
 
-### 3. `GPU: skipped (workload below GPU threshold, using CPU)`
-- **Cause**: Not an error! On small alignments (few sequences or short total DP cells), CPU AVX2+OpenMP finishes faster than initializing a CUDA context.
-- **Fix**: No action needed—your output is identical. If you are benchmarking or testing GPU kernels on small inputs, set `MUSCLE_CUDA_VERIFY=1`.
+### 3. `Backend requested=CUDA selected=CPU (workload below GPU threshold)`
+The input falls below a dispatch threshold. The selected backend is CPU.
+To check CUDA execution, follow the [comparison procedure](GPU_GUIDE.md) and require device work.
 
 ### 4. `Invalid -gpu_device N (available CUDA devices: M)`
-- **Cause**: Device index `N` is out of range (remember CUDA device indices are `0`-based and re-indexed if `CUDA_VISIBLE_DEVICES` is set!).
+- CUDA device indices start at zero. `CUDA_VISIBLE_DEVICES` changes which devices are visible and renumbers them.
 - **Fix**: Check `nvidia-smi` and pass a valid index (`0 .. M-1`), or if `CUDA_VISIBLE_DEVICES=2` is already set, use `-gpu_device 0` (the first visible GPU).
 
 ### 5. `Duplicate label >...` in `-super5`
@@ -33,7 +33,8 @@
 
 ### 6. `-maxcc` fails with `Cannot open >seq_name, errno=2 No such file or directory`
 - **Cause**: `-maxcc` received a single plain `.afa` FASTA file instead of either (a) an `.efa` ensemble file (whose replicate headers begin with `<`), or (b) a text file containing one `.afa` filename per line.
-- **Fix**: Ensure your ensemble has at least 2 replicates (`-align ... -stratified` with default `-replicates >= 2`), or pass a plain text list of `.afa` paths (`ls reps/*.afa > list.txt && supermuscle -maxcc list.txt -output maxcc.afa`).
+- `-maxcc` loads EFA input into memory. A text list of paths streams alignments, one path per line. Both modes score up to 2,048 sequences selected by label hash. Nucleotide alignments use unit pair weights, proteins use positive BLOSUM62 weights.
+- `-align -stratified -replicates 6` produces 24 alignments (four permutations × seeds `0..5`). SuperPhylo P25 starts with `none_0` and adds four permutations × seeds `1..6`. Use the [ordered file list example](ENSEMBLES.md).
 
 ### 7. High Memory Warning (`WARNING: ... GB memory allocated (>90% of physical RAM)`)
 - **Cause**: Running all-pairs `-align` on too many sequences, or using excessive `-threads` on a very large dataset.
@@ -46,7 +47,7 @@
 ## Frequently Asked Questions (FAQ)
 
 ### Are CPU and `-gpu` outputs really identical?
-Yes. On reference Linux x86_64 GCC AVX2/FMA builds, SuperMUSCLE's CUDA backend is engineered and verified to produce **byte-for-byte (`SHA-256`) identical** aligned FASTA files to the `CPU_ONLY=1` executable across `-align` and `-super5` (protein and `-nt` nucleotide). Note that changing host compilers (e.g., Clang vs GCC) or disabling FMA/AVX2 can change floating-point rounding slightly on CPU itself.
+Check each build and input with the [CUDA comparison procedure](GPU_GUIDE.md). Compiler flags, hardware and input can affect rounding. Keep both hashes and verify that the GPU performed work.
 
 ### Does the unified CUDA binary work on machines without NVIDIA GPUs?
 Yes. Unless you pass `-gpu`, SuperMUSCLE never loads the NVIDIA driver or initializes CUDA (`gpu/on_demand.ld`). A single `PORTABLE=1` binary can be shared across both CPU-only and GPU nodes on an HPC cluster.

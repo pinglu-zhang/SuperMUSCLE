@@ -9,8 +9,14 @@ void cmd_resample()
 		Die("Must set -output");
 
 	double MaxGapFract = 0.5;
+	if (optset_max_gap_fract && optset_maxgapfract)
+		Die("Use only one of -max_gap_fract and -maxgapfract");
 	if (optset_max_gap_fract)
 		MaxGapFract = opt(max_gap_fract);
+	else if (optset_maxgapfract)
+		MaxGapFract = opt(maxgapfract);
+	if (MaxGapFract < 0 || MaxGapFract > 1)
+		Die("Maximum gap fraction must be between 0 and 1");
 
 	double MinConf = 0.5;
 	if (optset_minconf)

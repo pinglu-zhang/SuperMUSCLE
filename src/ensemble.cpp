@@ -342,6 +342,13 @@ void Ensemble::FromMSAPaths(const string &FN)
 
 	m_MSANames.clear();
 	ReadStringsFromFile(FN, m_MSANames);
+	if (optset_letterconf)
+		for (const string &Path : m_MSANames)
+			{
+			CheckDistinctFiles(opt_output, Path);
+			CheckDistinctFiles(opt_html, Path);
+			CheckDistinctFiles(opt_jalview, Path);
+			}
 	const uint MSACount = SIZE(m_MSANames);
 	if (MSACount == 0)
 		{

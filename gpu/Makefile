@@ -16,6 +16,7 @@ PORTABLE ?= 0
 CPU_ONLY ?= 0
 GIT ?= git
 INSTALL ?= install
+INSTALL_COMPAT_SYMLINK ?= 0
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
@@ -39,7 +40,14 @@ ifeq ($(strip $(PROJECT_SOURCES)),)
 $(error No host sources found in $(SRC_DIR)/muscle.vcxproj)
 endif
 
-NEEDS_BUILD := $(filter-out clean help,$(or $(MAKECMDGOALS),all))
+# A standalone install copies the last build, including its CPU/CUDA and architecture choices.
+INSTALL_DEPS := $(TARGET)
+ifeq ($(MAKECMDGOALS),install)
+ifneq ($(wildcard $(TARGET)),)
+INSTALL_DEPS :=
+endif
+endif
+NEEDS_BUILD := $(filter-out clean help install,$(or $(MAKECMDGOALS),all)) $(if $(filter install,$(MAKECMDGOALS)),$(INSTALL_DEPS))
 ifneq ($(strip $(NEEDS_BUILD)),)
 ifneq ($(CPU_ONLY),1)
 ifeq ($(wildcard $(NVCC)),)
@@ -170,10 +178,16 @@ $(OBJ)/gitver.txt: FORCE | $(OBJ)
 	@printf '"%s"\n' "$(if $(strip $(GIT_REV)),$(GIT_REV)$(GIT_DIRTY),release)" > "$@.tmp"
 	@if cmp -s "$@.tmp" "$@"; then rm -f "$@.tmp"; else mv -f "$@.tmp" "$@"; fi
 
-install: $(TARGET)
+install: $(INSTALL_DEPS)
+ifeq ($(INSTALL_COMPAT_SYMLINK),1)
+	@dest="$(DESTDIR)$(BINDIR)/muscle"; if test -e "$$dest" && ! test -L "$$dest"; then \
+		echo "Refusing to replace existing non-symlink $$dest" >&2; exit 1; fi
+endif
 	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
 	$(INSTALL) -m 0755 "$(TARGET)" "$(DESTDIR)$(BINDIR)/$(notdir $(TARGET))"
-	$(if $(COMPAT_SYMLINK),ln -sf "$(notdir $(TARGET))" "$(DESTDIR)$(BINDIR)/muscle")
+ifeq ($(INSTALL_COMPAT_SYMLINK),1)
+	$(if $(COMPAT_SYMLINK),ln -sfnT "$(notdir $(TARGET))" "$(DESTDIR)$(BINDIR)/muscle")
+endif
 
 clean:
 	rm -rf "$(OBJ)" "$(TARGET)" $(if $(COMPAT_SYMLINK),"$(COMPAT_SYMLINK)")
@@ -192,5 +206,6 @@ help:
 	@echo "  PORTABLE=1               Build portable AVX2/FMA (-march=x86-64-v3) + mainstream CUDA targets (75..120)"
 	@echo "  ARCH_FLAGS=...           Override CPU arch flags (default: -march=native, or -march=x86-64-v3 with PORTABLE=1)"
 	@echo "  CPU_ONLY=1               Build pure CPU executable without CUDA Toolkit"
+	@echo "  INSTALL_COMPAT_SYMLINK=1 Install the optional muscle symlink"
 	@echo "  PREFIX=/usr/local        Installation prefix"
 	@echo "  DESTDIR=                 Optional staging root for packaging"

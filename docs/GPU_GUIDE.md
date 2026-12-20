@@ -24,14 +24,18 @@ When `-gpu` is **not** passed, SuperMUSCLE never initializes the CUDA runtime or
 
 ## 2. Understanding GPU Startup Messages
 
-When `-gpu` is passed (and `-quiet` is not set), SuperMUSCLE prints **one concise status line** to `stderr` (and `-log`):
+`-gpu_device N` requires `-gpu`. The CUDA build reports requested and selected backends to stderr and `-log`. With `-quiet`, check the log for dispatch and any subsequent stage fallback.
+
+`-align` detects the alphabet automatically. Only `-super5` accepts explicit `-nt` or `-amino`. With `-minsuper N`, an input of at least N sequences switches to Super5, which rejects `-stratified`, `-diversified` and `-replicates`. Use `-super5 -perm all` with `@` in the output pattern to generate four files.
+
+For `-align`, `-stratified -replicates N` gives 4 × N alignments, except that `-replicates 1` takes the single-alignment branch. `-diversified` cycles permutations by `RepIndex % 4` and uses the zero-based index as the seed. `-consiters` defaults to 2, or 3 for protein sets of at most 500 sequences without `-mega` or `-hmmin`. `-threads` is capped by `omp_get_max_threads()`.
 
 | Startup Message | Meaning |
 | :--- | :--- |
-| `GPU: CUDA device 0 (NVIDIA RTX PRO 6000, 95.0 GiB)` | CUDA device validated and active; eligible stages will execute on GPU. |
-| `GPU: skipped (workload below GPU threshold, using CPU)` | Input is too small/short to amortize GPU launch overhead; SIMD/OpenMP CPU is faster and produces identical output. |
-| `GPU: skipped (-mega profile inputs use CPU)` | Structural `-mega` profile mode currently runs on CPU. |
-| `GPU warning: <stage> fell back to CPU (<reason>)` | Non-fatal runtime issue in a stage (e.g., transient VRAM exhaustion); automatically fell back to bit-identical CPU execution. |
+| `Backend requested=CUDA selected=CUDA device 0 (...)` | Device validated for eligible stages. |
+| `Backend requested=CUDA selected=CPU (workload below GPU threshold)` | Workload below dispatch threshold. |
+| `Backend requested=CUDA selected=CPU (-mega profile input)` | Profile input uses CPU. |
+| `Backend requested=CUDA selected=CPU for <stage> (<reason>)` | Stage fallback. Inspect the reason in the log. |
 
 ---
 
@@ -86,9 +90,11 @@ grep "^CUDA" rdrp_gpu.log
 
 ## 6. Auditing Bit-for-Bit CPU/GPU Reproducibility
 
-On reference Linux x86_64 GCC AVX2/FMA builds, every GPU-accelerated stage matches the CPU baseline **bit-for-bit (`SHA-256` identical FASTA)**.
+Use the comparison below to check output equality for a specific input, compiler and device. Keep the command, build versions and hashes with the run log.
 
-You can verify exact parity on any input using the bundled verification script:
+The historical report `runs/gpu-parity-astra63-20261213/SPEEDUP_REPORT.zh.md`, section 1, records matching SHA-256 comparisons for the original 90 cases on CPU revision `6089cd9` and GPU variants v7 and v8. Two additional MIX cases at 10K and 15K lacked a complete three-way comparison. On the same Blackwell device, one run per variant took 11.94 s and 8.42 s for rrm, and 23.15 s and 23.90 s for gtp. These are observations for those builds and inputs. The external report has SHA-256 `070334d3a44a84fa3e2e6ecacf3797eb427a0c4332c9c147301b377be1ead0c2`.
+
+Compare a new build with `test_scripts/check_cuda_protein.py`. It checks FASTA bytes for the supplied case and requires device work when requested.
 
 ```bash
 # Build independent pure-CPU and unified CUDA binaries

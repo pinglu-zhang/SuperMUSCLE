@@ -15,12 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  gcc9:
+    name: GCC 9 CPU build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check the CPU CLI with GCC 9
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-9
+          make -j"$(nproc)" CPU_ONLY=1 CXX=g++-9
+          python3 test_scripts/check_release_cli.py ./bin/supermuscle
+
   build:
     name: Linux x86_64 (CPU_ONLY, Portable AVX2)
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check CUDA integration patches
+        run: |
+          set -- gpu/integration/*.patch
+          test "$#" -eq 18
+          for patchfile in "$@"; do
+            name=$(basename "$patchfile" .patch)
+            patch --batch --forward --dry-run --fuzz=0 "src/$name.cpp" "$patchfile"
+          done
 
       - name: Build portable pure-CPU executable
         run: |
@@ -37,6 +58,15 @@ jobs:
           ./bin/supermuscle -align test_data/fa/BB11001 -stratified -threads 4 -output /tmp/bb11001.efa
           ./bin/supermuscle -maxcc /tmp/bb11001.efa -threads 4 -output /tmp/bb11001_maxcc.afa
           test -s /tmp/bb11001_maxcc.afa
+
+      - name: Verify installed CLI, quiet output and symlink protection
+        run: |
+          prefix=$(mktemp -d)
+          make install PREFIX="$prefix"
+          python3 test_scripts/check_release_cli.py "$prefix/bin/supermuscle"
+          echo preserve > "$prefix/bin/muscle"
+          if make install PREFIX="$prefix" INSTALL_COMPAT_SYMLINK=1; then exit 1; fi
+          test "$(cat "$prefix/bin/muscle")" = preserve
 
       - name: Upload binary artifact
         uses: actions/upload-artifact@v4
