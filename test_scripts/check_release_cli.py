@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 """Run on Linux with the built SuperMUSCLE executable as the first argument."""
 
 import re
@@ -18,6 +19,16 @@ def main():
                 raise AssertionError((args, result.returncode, result.stderr))
             return result
 
+        for flag in ("--version", "-version"):
+            version = run(flag)
+            assert not version.stderr and len(version.stdout.splitlines()) == 1, version
+            assert version.stdout.startswith("SuperMUSCLE 1.0.0 (based on MUSCLE 5.3)"), version
+        for flag in ("--help", "-h"):
+            usage = run(flag)
+            assert not usage.stderr and "supermuscle --version" in usage.stdout, usage
+            assert "supermuscle -align" in usage.stdout and "supermuscle -super5" in usage.stdout, usage
+        assert run("--invalid-option", fail=True).stderr.startswith("supermuscle: error:")
+
         msa = (">A\nMKT-LVGGHQARTGTPDSKIVY\n>B\nMKTPLVGGHQARTGTPDSKIVY\n"
                ">C\nMKTPLVGGHKARTGTPDSKIVY\n>D\nMKTPLIGGHQARTGTPDSKIVY\n")
         ref = root / "ref.afa"
@@ -25,7 +36,8 @@ def main():
         efa = root / "test.efa"
         efa.write_text("<one\n" + msa + "<two\n" + msa)
         for args in ((), ("-threads", "4")):
-            assert "command" in run(*args, fail=True).stderr
+            error = run(*args, fail=True).stderr
+            assert error.startswith("supermuscle: error:") and "command" in error, error
         raw = root / "seqs.fa"
         raw.write_text(msa.replace("-", ""))
         assert "-gpu_device" in run("-align", raw, "-gpu_device", "0", "-output", "-",
@@ -35,7 +47,8 @@ def main():
             out = run(*args, "-threads", "1", "-quiet", "-output", "-")
             assert out.stdout.startswith(">") and not out.stderr, out
             assert not (root / "-").exists()
-        assert "only apply to -super5" in (root / "align.log").read_text()
+        log = (root / "align.log").read_text()
+        assert "supermuscle: warning:" in log and "only apply to -super5" in log, log
         disp = run("-disperse", efa, "-quiet", "-log", "disperse.log")
         assert disp.stdout.startswith("@disperse ") and not disp.stderr
         assert len(disp.stdout.splitlines()) == 1
@@ -45,8 +58,12 @@ def main():
         conf = (root / "conf.fa").read_text()
         assert "999-999" in conf and all(re.fullmatch("[0-9-]+", row) for row in conf.splitlines()
                                        if not row.startswith(">")), conf
-        assert 'class="Style9"' in (root / "view.html").read_text()
+        html = (root / "view.html").read_text()
+        assert '<title>SuperMUSCLE alignment confidence</title>' in html and 'class="Style9"' in html
         features = (root / "view.features").read_text()
+        for marker in ("STARTGROUP", "ENDGROUP"):
+            assert f"{marker}\tSuperMUSCLE_LetterConfs\n" in features
+        assert [line.split("\t")[0] for line in features.splitlines()[:10]] == [f"LC{i}" for i in range(10)]
         assert "\tLC9" in features and not re.search(r"\tLC[^0-9]", features), features
         for flag in ("-max_gap_fract", "-maxgapfract"):
             run("-resample", efa, flag, "0.5", "-replicates", "1", "-output", "sample.efa")
@@ -55,7 +72,7 @@ def main():
         for command in ("-align", "-super5", "-maxcc"):
             path = efa if command == "-maxcc" else ref
             original = path.read_bytes()
-            run(command, path, "-output", path, fail=True)
+            assert "supermuscle: error:" in run(command, path, "-output", path, fail=True).stderr
             assert path.read_bytes() == original
         run("-letterconf", efa, "-ref", ref, "-html", ref, fail=True)
         assert ref.read_text() == msa

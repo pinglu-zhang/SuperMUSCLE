@@ -19,8 +19,6 @@ public:
 	const MultiSequence *m_InputSeqs = 0;
 	vector<vector<float> > m_DistMx;
 
-//K33 AvgQ=0.833 AvgTC=0.533 N=386
-//K66 AvgQ=0.835 AvgTC=0.541 N=386
 	KmerDist66 m_K66;
 	KmerDist33 m_K33;
 

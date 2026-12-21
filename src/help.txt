@@ -1,26 +1,26 @@
-Align FASTA input, write aligned FASTA (AFA) output:
+Usage
+    supermuscle --help
+    supermuscle --version
+
+Align FASTA sequences and write aligned FASTA
     supermuscle -align input.fa -output aln.afa
 
-Align large input using Super5 algorithm if -align is too expensive,
-typically needed with more than a few hundred sequences:
+Align larger sequence sets with Super5
     supermuscle -super5 input.fa -output aln.afa
 
 Single replicate alignment:
     supermuscle -align input.fa -perm PERM -perturb SEED -output aln.afa
     supermuscle -super5 input.fa -perm PERM -perturb SEED -output aln.afa
         PERM is guide tree permutation none, abc, acb, bca (default none).
-        SEED is perturbation seed 0, 1, 2... (default 0 = don't perturb).
+        SEED is perturbation seed 0, 1, 2... (default 0 disables perturbation).
 
-Ensemble of replicate alignments, output in Ensemble FASTA (EFA) format,
-EFA has one aligned FASTA for each replicate with header line "<PERM.SEED":
-Note -super5 does not support .efa output, to get an ensemble you can
-  (1) run several times with different -perm and -perturb options, or
-  (2) use -perm all, then four output files will be generated, one for
-        each guide tree permutation (use @ in the output filename).
+Write an ensemble with one aligned FASTA per "<PERM.SEED" entry
     supermuscle -align input.fa -stratified -output stratified_ensemble.efa
     supermuscle -align input.fa -diversified -output diversified_ensemble.efa
 
-    -output - writes to stdout. Use a pattern with @ for -super5 -perm all.
+    -output - writes to stdout. Super5 writes separate FASTA files.
+    Use -super5 -perm all with @ in the output path for four permutations.
+    Repeat with different -perturb seeds for additional replicates.
     -nt and -amino apply to -super5. -align detects the alphabet.
     -align -minsuper N switches to Super5 at N or more sequences.
     -super5 rejects -stratified, -diversified and -replicates.

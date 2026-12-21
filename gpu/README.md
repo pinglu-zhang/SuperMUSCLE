@@ -41,12 +41,17 @@ Multi-architecture builds embed SASS for the requested targets supported by `nvc
 
 ## Command-Line Options & Runtime Feedback
 
-CPU execution is always the default, even when GPUs are present. A CPU run does not initialize the CUDA runtime or require NVIDIA drivers.
+CPU execution is the default. On the Linux unified build, `dispatch.cpp` checks
+the requested backend and input workload before activating the CUDA runtime.
 
-- `-gpu`: Enable CUDA GPU acceleration matching the GCC AVX2/FMA fast-math Linux x86-64 CPU reference build for `-align` and `-super5` (supports protein, `-nt` nucleotide, `-perturb`, `-perm`, `-hmmin`, and `-align` ensemble options `-stratified`, `-diversified`, `-replicates`).
-- Use `-gpu_device N` to select CUDA device index `N` (default `0`). Device validation runs when the input activates GPU execution.
+- `-gpu` requests CUDA for eligible stages of `-align` and `-super5`.
+- `-gpu_device N` selects a visible CUDA device (default 0). Validation occurs when GPU execution is activated.
 
-When `-gpu` is requested (unless `-quiet` is set), SuperMUSCLE prints a single startup status line to `stderr` (and `-log`) indicating either the active CUDA device (`GPU: CUDA device 0 (...)`) or the reason GPU offload was skipped (such as small/short-sequence inputs where SIMD/OpenMP CPU is faster). After activation, the backend reads the selected device's SM, cache and memory limits. The planners use live free memory for workspace and worker budgets. Consistency sizes bridge slices to three quarters of L2. Cluster workers reuse their admitted pair-HMM workspace for the dense lookup panel. An execution-stage failure falls back to CPU with a once-per-stage `GPU warning:` diagnostic, and `-log` records per-stage GPU execution counts and `H2D`/`D2H` transfer totals.
+The log reports the requested and selected backend, including the reason for any
+CPU fallback. See the [dispatch messages](../docs/GPU_GUIDE.md) and [validation procedure](../docs/VALIDATION.md).
+The planners use free device memory for workspace and worker budgets. Consistency
+sizes bridge slices to three quarters of L2. Cluster workers reuse their pair-HMM
+workspace for the dense lookup panel.
 
 ---
 
@@ -55,7 +60,7 @@ When `-gpu` is requested (unless `-quiet` is set), SuperMUSCLE prints a single s
 Tracked files in `src/` are never edited in place by the GPU backend. During a unified build, `gpu/Makefile` strips CR line endings and applies strict zero-fuzz patches (`patch --fuzz=0`) from `gpu/integration/*.patch` into private copies under `obj/supermuscle/integration/`. The `gpu/` sources are organized into three decoupled layers:
 
 1. **CLI Dispatch & On-Demand Runtime Initialization (`obj/supermuscle/cli/`)**:
-   - `dispatch.{h,cpp}`, `integration/myopts.h`, `integration/usage.patch`: Parses `-gpu` / `-gpu_device`, evaluates input DP cell workload once in `LoadBackendInput`, and routes eligible alignments to the GPU backend while leaving small inputs on zero-overhead CPU.
+   - `dispatch.{h,cpp}`, `integration/myopts.h`, `integration/usage.patch`: Parses `-gpu` / `-gpu_device`, evaluates input DP cell workload once in `LoadBackendInput`, and routes eligible alignments to the GPU backend and selects CPU for small workloads.
    - `on_demand.ld`, `on_demand.cpp`: Isolates `gpu/*.o` and `libcudart_static.a` `.init_array`/`.fini_array` sections so fatbin registration and CUDA teardown only execute when `-gpu` activates the backend.
 2. **CUDA Runtime Core & Host Orchestration (`obj/supermuscle/gpu/*_host.o` / `cuda_*.o`)**:
    - `cuda_core.{h,cpp}`: Device selection and validation, async context warmup, unified `DeviceBuffer<T>` / `PinnedHostBuffer<T>` wrappers, unload-safe CUDA resource helpers, fallback warnings, and `ReportCudaPairs()` summary logging.
@@ -73,7 +78,7 @@ Tracked files in `src/` are never edited in place by the GPU backend. During a u
 
 ## Developer Verification & Diagnostics
 
-Set these environment variables alongside `-gpu` to audit bit-exactness and stage timings:
+Set these environment variables alongside `-gpu` to compare results and record stage timings:
 
 - `MUSCLE_CUDA_VERIFY=1`: Forces GPU execution across size/length-eligible kernels (bypassing workload cost gates; unset or `=0` disables) and cross-checks GPU posterior matrices, k-mer rankings, consistency passes, profile accumulations, and wavefront alignments against the host reference implementation.
 - `MUSCLE_CUDA_VERIFY_CONS=1`: Enables per-iteration CPU vs. GPU sparse consistency verification only (unset or `=0` disables).
@@ -81,8 +86,4 @@ Set these environment variables alongside `-gpu` to audit bit-exactness and stag
 - `MUSCLE_CUDA_VRAM_CAP_MIB=8192`: Limits the capacity used for GPU memory planning. Live allocations and other device users reduce the available budget. This setting leaves physical capacity, SM count and L2 properties as reported by CUDA.
 - `MUSCLE_CUDA_FORCE_CLUST=1` / `MUSCLE_CUDA_FORCE_BUILDPOST=1`: Developer-only overrides that force GPU clustering or profile `BuildPost` kernels on small inputs during regression testing (not needed for normal runs).
 
-Example end-to-end exactness check comparing an independent `CPU_ONLY=1` executable, `-gpu`, and `MUSCLE_CUDA_VERIFY=1` runs:
-
-```bash
-CUDA_VISIBLE_DEVICES=0 python3 test_scripts/check_cuda_protein.py ./bin/supermuscle_cpuonly ./bin/supermuscle align test.fa --threads 32 --require-device-work
-```
+See [validation](../docs/VALIDATION.md) for the CPU, CUDA and verification-mode commands.

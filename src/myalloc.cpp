@@ -22,13 +22,8 @@ void *myalloc_(size_t n, size_t m)
 			{
 			if (!opt(quiet))
 				fprintf(stderr,
-				  "\n\n"
-				  "=========================================================\n"
-				  "WARNING: %.3g GB memory allocated (>90%% of physical RAM).\n"
-				  "This process may run slowly due to paging or run out of memory.\n"
-				  "For large datasets, consider using -super5 or reducing -threads.\n"
-				  "=========================================================\n"
-				  "\n",
+				  "supermuscle: warning: %.3g GB allocated (>90%% of physical RAM). "
+				  "Consider -super5 or fewer threads.\n",
 				  Alloced/1e9);
 			}
 		}
@@ -37,7 +32,7 @@ void *myalloc_(size_t n, size_t m)
 	if (p == 0)
 		{
 		double Alloced = GetMemUseBytes();
-		Die("Out of memory mymalloc(%.3g), alloced %.3g bytes",
+		Die("Cannot allocate %.3g bytes (%.3g bytes already in use)",
 		  double(Bytes), double(Alloced));
 		}
 	return p;
@@ -152,7 +147,7 @@ void LogAllocs()
 	  Profile3::m_NewCount, Profile3::m_DeleteCount);
 	Log("ProfPos3 new %u, delete %u\n",
 	  ProfPos3::m_NewCount, ProfPos3::m_DeleteCount);
-	ProgressLog("\n****** TOTAL LEAK %s *******\n\n", 
+	ProgressLog("Total unreleased memory: %s\n",
 	  MemBytesToStr(SumLeak));
 	ObjMgr::LogGlobalStats();
 	}

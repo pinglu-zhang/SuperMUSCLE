@@ -105,14 +105,11 @@ void cmd_qscore()
 				FoundCount, RefSeqCount);
 		}
 
-// TestColIndex[i] is the one-based (not zero-based!) test column index
-// of the letter found in the current column of the reference alignment
-// (or the most recent letter if the reference column is gapped, or zero
-// if no letter has yet been found). Here, seq index i is for msaRef.
+// TestColIndex[i] tracks the one-based test column for sequence i.
+// A gap in the reference keeps the previous index, initially zero.
 	vector<uint> TestColIndex(TestSeqCount, 0);
 
-// TestColIndexCount[i] is the number of times that a letter from test
-// column i (one-based!) appears in the current reference column.
+// Count residues in this reference column by their one-based test column.
 	vector<uint> TestColIndexCount(TestColCount+1, 0);
 
 // TestColIndexes[i] is the column index in the test alignment of

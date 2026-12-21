@@ -191,7 +191,8 @@ void cmd_cmp_msa()
 					Log(" Ref seq %u\n", RefSeqIndex);
 					Log("tc '%c'\n", tc);
 					Log("rc '%c'\n", rc);
-					Die("!Ok");
+					Die("Residue mismatch for %s at position %u (test '%c', reference '%c')",
+					  Label, Pos + 1, tc, rc);
 					}
 				asserta(RefCol != UINT_MAX);
 				asserta(RefCols[TestCol] == UINT_MAX);

@@ -1,17 +1,11 @@
 # User Guide
 
-This guide covers everyday usage of **SuperMUSCLE** from small gene families (`~10` sequences) to million-scale protein/nucleotide superfamilies (`1,000,000+` sequences).
+## 1. Choosing between `-align` and `-super5`
 
----
-
-## 1. Choosing Between `-align` and `-super5`
-
-SuperMUSCLE provides two core alignment algorithms:
-
-| Algorithm | Best Input Size | How It Works | Typical Use Case |
-| :--- | :--- | :--- | :--- |
-| **`-align`** | `2` to `~500` sequences (up to `~1,000` with GPU) | All-pairs Pair-HMM posteriors + ProbCons consistency + iterative refinement | Maximum accuracy on small/medium alignments, structural benchmarks, single-gene families |
-| **`-super5`** | `~500` to `1,000,000+` sequences | Stratified sparse homology-graph clustering + progressive cluster alignment + streaming projection | Viral/bacterial superfamilies (e.g., RdRp, Pfam, 16S), ultra-large phylogenetic datasets |
+| Mode | Method | When to use it |
+| --- | --- | --- |
+| `-align` | All-pairs Pair-HMM posteriors, consistency and iterative refinement | Pairwise comparisons fit the time and memory budget |
+| `-super5` | Sparse clustering, progressive cluster alignment and streaming projection | The sequence set is too large for all-pairs alignment |
 
 `-align` detects the alphabet automatically. Only `-super5` accepts explicit `-nt` or `-amino`. With `-minsuper N`, an input of at least N sequences switches to Super5, which rejects `-stratified`, `-diversified` and `-replicates`. Use `-super5 -perm all` with `@` in the output pattern to generate four files.
 
@@ -31,13 +25,13 @@ supermuscle -align proteins.fa -threads 16 -output aligned.afa
 supermuscle -align proteins.fa -threads 16 -gpu -output aligned.afa
 ```
 
-### Large- & Million-Scale Alignment (`-super5`)
+### Alignment of large sequence sets (`-super5`)
 
 ```bash
-# CPU (10k–1M+ sequences)
+# CPU
 supermuscle -super5 superfamily.fa -threads 32 -output aligned.afa
 
-# With CUDA GPU acceleration (recommended for >= 5,000 sequences)
+# With CUDA GPU acceleration
 supermuscle -super5 superfamily.fa -threads 32 -gpu -output aligned.afa
 
 # Select a specific GPU on a multi-GPU server
@@ -68,12 +62,12 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 - Standard multi-FASTA format (`>seq_id optional description` followed by sequence lines).
 - **Unique sequence IDs**: `-super5` requires unique sequence labels (`Duplicate label` triggers a fatal error). Ensure all FASTA headers have unique first tokens before aligning.
 - **Uncompressed FASTA**: SuperMUSCLE reads plain FASTA directly. If your input is `.gz` or `.zst`, decompress it first (or pipe via process substitution / temporary file).
-- **Exact duplicate sequences**: Automatically dereplicated internally during alignment and cleanly re-inserted into the final aligned FASTA (`Derep X uniques, Y dupes`).
+- Duplicate sequences are restored in the aligned FASTA output. Each record still needs a unique ID.
 
 ### Output Format
 - Aligned FASTA (`.afa`): Every sequence has identical aligned length, with `-` representing gaps.
 - Sequence order defaults to tree/cluster order unless `-input_order` is requested where supported.
-- All runtime progress and warnings go to `stderr` (never polluting `stdout` or the `-output` file).
+- Progress and warnings go to stderr. Use `-quiet` to suppress them and `-log` to retain diagnostics.
 
 ---
 
@@ -83,8 +77,8 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 
 | Option | Description |
 | :--- | :--- |
-| `-align <FASTA>` | High-accuracy all-pairs consistency alignment (small/medium inputs) |
-| `-super5 <FASTA>` | Scalable sparse-graph clustering + progressive alignment (large/million-scale inputs) |
+| `-align <FASTA>` | All-pairs consistency alignment |
+| `-super5 <FASTA>` | Sparse clustering and progressive alignment for larger inputs |
 | `-maxcc <EFA \| LIST>` | Select by pairwise consensus with protein or nucleotide weights |
 | `-letterconf <EFA>` | Compute per-letter confidence (`0`–`9`) against `-ref <AFA>` |
 | `-disperse <EFA>` | Measure dispersion across an alignment ensemble |
@@ -92,7 +86,7 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 | `-addconfseq <EFA>` | Append 2-row column confidence digits (`00`–`++`) to each EFA replicate |
 | `-efa_explode <EFA>` | Split an EFA file into individual `.afa` files |
 | `-fa2efa <LIST>` | Combine `.afa` filenames listed in `<LIST>` into one `.efa` file |
-| `-version` | Print SuperMUSCLE version and build timestamp |
+| `--version`, `-version` | Print the version, upstream release, platform and build revision |
 | `-h`, `--help` | Print command-line usage summary |
 
 ### Common Alignment & Runtime Options
@@ -117,8 +111,9 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 
 ---
 
-## 5. Performance Tips
+## 5. Choosing a thread count
 
-- **Threads on CPU**: Use `-threads 16` to `-threads 64` depending on physical cores. On very large multi-socket servers (e.g., 128–256 cores), `32`–`64` threads often yields higher throughput than saturating all hyperthreads due to NUMA/memory bandwidth.
-- **Threads with `-gpu`**: Pair `-gpu` with `16`–`32` CPU threads (`-threads 16` or `32`) so host-side clustering, traceback, and streaming FASTA writing keep pace with the GPU.
-- **Running Multiple Replicates**: When generating a 25-replicate `-super5` ensemble on a multi-GPU node, run **1 replicate per GPU in parallel** rather than running sequentially (see [Perturbation Ensembles](ENSEMBLES.md) and [CUDA GPU Guide](GPU_GUIDE.md)).
+Measure elapsed time and peak memory on a representative input. Compare thread counts
+with the input, mode and CPU affinity fixed. For GPU jobs, allow CPU time for clustering,
+traceback and output. Account for the total number of threads across concurrent
+replicates. See [ensembles](ENSEMBLES.md) and the [CUDA guide](GPU_GUIDE.md).

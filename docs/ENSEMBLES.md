@@ -1,6 +1,6 @@
 # Perturbation Ensembles, MaxCC & Downstream Phylogenetics
 
-A single multiple sequence alignment can mask deep alignment uncertainty and induce falsely overconfident phylogenetic splits. Like MUSCLE5, **SuperMUSCLE** generates **stratified perturbation ensembles** by systematically varying:
+SuperMUSCLE generates replicate alignments by varying two inputs.
 
 1. **Guide-tree joining permutations (`-perm`)**: `none`, `abc`, `acb`, `bca`
 2. **Pair-HMM parameter perturbation seeds (`-perturb`)**: `0` (unperturbed), `1, 2, 3, ...`
@@ -39,7 +39,7 @@ supermuscle -align proteins.fa -diversified -replicates 100 -threads 16 -gpu -ou
 
 ## 2. Generating Ensembles with `-super5`
 
-`-super5` writes individual `.afa` files rather than `.efa` archives (keeping memory bounded on ultra-large datasets).
+`-super5` writes individual aligned FASTA files. Use `-fa2efa` to combine them into an EFA archive.
 
 ### Using `-perm all` (4 Replicates per Seed)
 
@@ -51,7 +51,7 @@ supermuscle -super5 superfamily.fa -perm all -perturb 1 -threads 32 -gpu -output
 
 ### Standard 25-Replicate Stratified Ensemble (`p25`)
 
-The standard 25-replicate stratified ensemble used in large-scale phylogenetic uncertainty audits consists of `none_0` (unperturbed) plus 4 permutations (`none`, `abc`, `acb`, `bca`) × 6 HMM seeds (`1..6`):
+The default SuperPhylo ensemble consists of `none_0` (unperturbed) plus 4 permutations (`none`, `abc`, `acb`, `bca`) × 6 HMM seeds (`1..6`):
 
 ```bash
 #!/usr/bin/env bash
@@ -81,7 +81,7 @@ superphylo run --msa "${paths[@]}" -o phylo_out
 
 ---
 
-## 3. Selecting the Best Alignment (`-maxcc`)
+## 3. Selecting a representative alignment (`-maxcc`)
 
 `-maxcc` loads EFA input into memory. A text list of paths streams alignments, one path per line. Both modes score up to 2,048 sequences selected by label hash. Nucleotide alignments use unit pair weights, proteins use positive BLOSUM62 weights.
 
@@ -139,6 +139,6 @@ superphylo run -i superfamily.fa -o phylo_out --gpus 0,1,2 -t 16 --tax taxonomy.
 
 ### Confidence output and file safety
 
-`-resample` accepts either `-max_gap_fract` or `-maxgapfract` (default 0.5). The cutoff applies to column resampling. Letter confidence uses all eligible reference columns. Its FASTA output uses digits 0 through 9, with 1.0 encoded as 9 and gaps as `-`. HTML and Jalview use the same ten levels.
+`-resample` accepts either `-max_gap_fract` or `-maxgapfract` (default 0.5). The cutoff applies to column resampling. Letter confidence uses all eligible reference columns. Its FASTA output uses digits 0 through 9, with 1.0 encoded as 9 and gaps as `-`. HTML and Jalview use the same ten levels. Jalview groups the `LC0` to `LC9` features under `SuperMUSCLE_LetterConfs`.
 
 Run `-efa_explode` with simple replicate names and an unused output prefix. It rejects path components, duplicate names and existing destinations.

@@ -64,7 +64,7 @@ void WriteLetterConfJalView(const string &FileName,
 	for (uint i = 0; i < 10; ++i)
 		fprintf(fOut, "LC%u\t%s\n", i, g_HeatmapColors_JalView[i]);
 
-	fprintf(fOut, "STARTGROUP	Muscle5_LetterConfs\n");
+	fprintf(fOut, "STARTGROUP	SuperMUSCLE_LetterConfs\n");
 	for (uint SeqIndex = 0; SeqIndex < SeqCount; ++SeqIndex)
 		{
 		const string &Label = Labels[SeqIndex];
@@ -89,6 +89,6 @@ void WriteLetterConfJalView(const string &FileName,
 			  Label.c_str(), SeqIndex, Lo+1, Hi+1, Conf);
 			}
 		}
-	fprintf(fOut, "ENDGROUP	Muscle5_LetterConfs\n");
+	fprintf(fOut, "ENDGROUP	SuperMUSCLE_LetterConfs\n");
 	CloseStdioFile(fOut);
 	}

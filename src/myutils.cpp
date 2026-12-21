@@ -956,19 +956,15 @@ void Die_(const char *Format, ...)
 	}
 
 	string Msg;
-
 	myvstrprintf(Msg, Format, ArgList);
-
-	//fprintf(stderr, "\n\n");
+	va_end(ArgList);
 	Log("\n");
 	time_t t = time(0);
 	Log("%s", asctime(localtime(&t)));
 	for (unsigned i = 0; i < g_Argv.size(); i++)
 		{
-		//fprintf(stderr, (i == 0) ? "%s" : " %s", g_Argv[i].c_str());
 		Log((i == 0) ? "%s" : " %s", g_Argv[i].c_str());
 		}
-	//fprintf(stderr, "\n");
 	Log("\n");
 
 	time_t CurrentTime = time(0);
@@ -977,8 +973,8 @@ void Die_(const char *Format, ...)
 	Log("Elapsed time: %s\n", sstr);
 
 	const char *szStr = Msg.c_str();
-	fprintf(stderr, "\n---Fatal error---\n%s\n", szStr); 
-	Log("\n---Fatal error---\n%s\n", szStr); 
+	fprintf(stderr, "supermuscle: error: %s\n", szStr);
+	Log("supermuscle: error: %s\n", szStr);
 
 #ifdef _MSC_VER
 	if (IsDebuggerPresent())
@@ -987,7 +983,6 @@ void Die_(const char *Format, ...)
 #endif
 
 	exit(1);
-	va_end(ArgList);
 	}
 
 void Warning_(const char *Format, ...)
@@ -1002,10 +997,10 @@ void Warning_(const char *Format, ...)
 	const char *szStr = Msg.c_str();
 
 	if (!opt(quiet))
-		fprintf(stderr, "\nWARNING: %s\n\n", szStr);
+		fprintf(stderr, "supermuscle: warning: %s\n", szStr);
 	if (g_fLog)
 		{
-		Log("\nWARNING: %s\n", szStr);
+		Log("supermuscle: warning: %s\n", szStr);
 		fflush(g_fLog);
 		}
 	}
@@ -2127,7 +2122,7 @@ void GetVersionString(string &s)
 	;
 	if (GIT_VER == 0)
 		GIT_VER = "-";
-	Ps(s, "%s %s (based on MUSCLE %s).%s%s [%s]",
+	Ps(s, "%s %s (based on MUSCLE %s) %s%s [%s]",
 	  PROGRAM_NAME, MY_VERSION, UPSTREAM_MUSCLE_VERSION, GetPlatform(), Flags, GIT_VER);
 	}
 
@@ -2139,13 +2134,11 @@ void PrintVersion(FILE *f)
 	GetVersionString(s);
 	fputs(s.c_str(), f);
 	fputc('\n', f);
-	fprintf(f, "Built %s %s\n", __DATE__, __TIME__);
 	}
 
 void cmd_version()
 	{
 	PrintVersion(stdout);
-	printf("\n");
 	exit(0);
 	}
 
@@ -2411,12 +2404,11 @@ void CheckUsedOpts(bool LogAll)
 
 static void CmdLineErr(const char *Format, ...)
 	{
-	fprintf(stderr, "\n\n");
 	va_list ArgList;
 	va_start(ArgList, Format);
-	fprintf(stderr, "Invalid command line\n");
+	fprintf(stderr, "supermuscle: error: ");
 	vfprintf(stderr, Format, ArgList);
-	fprintf(stderr, "\n\n");
+	fputc('\n', stderr);
 	va_end(ArgList);
 	exit(1);
 	}
@@ -2557,7 +2549,7 @@ void MyCmdLine(int argc, char **argv)
 			CmdLineErr("Unknown option %s", LongName.c_str());
 			}
 		else if ((byte) Arg[0] > 127)
-			CmdLineErr("Invalid 8-bit byte in '%s' (did you paste from web page?)", Arg.c_str());
+			CmdLineErr("Unexpected non-ASCII argument '%s'", Arg.c_str());
 		else
 			CmdLineErr("Expected -option_name or --option_name, got '%s'", Arg.c_str());
 		}

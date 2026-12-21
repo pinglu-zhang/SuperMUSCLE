@@ -292,7 +292,7 @@ void ObjMgr::ValidateType(ObjType Type) const
 
 void ObjMgr::Validate() const
 	{
-	Die("Validate!");
+	Die("Object manager validation stopped before checking the busy and free lists");
 	for (unsigned i = 0; i < OTCount; ++i)
 		{
 		ObjType Type = (ObjType) i;

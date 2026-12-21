@@ -20,44 +20,46 @@
   - If you only need CPU execution: build with `make -j16 CPU_ONLY=1`.
 
 ### 3. `Backend requested=CUDA selected=CPU (workload below GPU threshold)`
-The input falls below a dispatch threshold. The selected backend is CPU.
-To check CUDA execution, follow the [comparison procedure](GPU_GUIDE.md) and require device work.
+The CPU backend may be selected for small inputs.
+To check CUDA execution, follow the [comparison procedure](VALIDATION.md) and require device work.
 
 ### 4. `Invalid -gpu_device N (available CUDA devices: M)`
-- CUDA device indices start at zero. `CUDA_VISIBLE_DEVICES` changes which devices are visible and renumbers them.
+- CUDA device indices are zero-based and follow `CUDA_VISIBLE_DEVICES`.
 - **Fix**: Check `nvidia-smi` and pass a valid index (`0 .. M-1`), or if `CUDA_VISIBLE_DEVICES=2` is already set, use `-gpu_device 0` (the first visible GPU).
 
 ### 5. `Duplicate label >...` in `-super5`
 - **Cause**: Input FASTA contains two or more sequences with the exact same sequence ID (first whitespace-delimited token after `>`).
-- **Fix**: Deduplicate or rename duplicate FASTA headers before aligning (or run via `SuperPhylo`, which automatically detects and reversibly sanitizes duplicate/unsafe IDs).
+- Give each FASTA record a unique ID. SuperPhylo can quote unsafe IDs during a FASTA run, but it also rejects duplicate IDs.
 
 ### 6. `-maxcc` fails with `Cannot open >seq_name, errno=2 No such file or directory`
 - **Cause**: `-maxcc` received a single plain `.afa` FASTA file instead of either (a) an `.efa` ensemble file (whose replicate headers begin with `<`), or (b) a text file containing one `.afa` filename per line.
 - `-maxcc` loads EFA input into memory. A text list of paths streams alignments, one path per line. Both modes score up to 2,048 sequences selected by label hash. Nucleotide alignments use unit pair weights, proteins use positive BLOSUM62 weights.
 - `-align -stratified -replicates 6` produces 24 alignments (four permutations × seeds `0..5`). SuperPhylo P25 starts with `none_0` and adds four permutations × seeds `1..6`. Use the [ordered file list example](ENSEMBLES.md).
 
-### 7. High Memory Warning (`WARNING: ... GB memory allocated (>90% of physical RAM)`)
-- **Cause**: Running all-pairs `-align` on too many sequences, or using excessive `-threads` on a very large dataset.
-- **Fix**:
-  - Switch from `-align` to `-super5` for inputs with `> 500` sequences.
-  - Reduce `-threads` (e.g., `16` or `32`) to lower per-thread scratch memory.
+### 7. `supermuscle: warning: ... GB allocated (>90% of physical RAM)`
 
----
+The memory check runs on individual allocations larger than 1 GB. If memory use is high,
+reduce `-threads` to limit scratch space. Consider `-super5` when all-pairs alignment exceeds available memory.
 
-## Frequently Asked Questions (FAQ)
+## Frequently asked questions
 
-### Are CPU and `-gpu` outputs really identical?
-Check each build and input with the [CUDA comparison procedure](GPU_GUIDE.md). Compiler flags, hardware and input can affect rounding. Keep both hashes and verify that the GPU performed work.
+### How can I compare CPU and CUDA outputs?
 
-### Does the unified CUDA binary work on machines without NVIDIA GPUs?
-Yes. Unless you pass `-gpu`, SuperMUSCLE never loads the NVIDIA driver or initializes CUDA (`gpu/on_demand.ld`). A single `PORTABLE=1` binary can be shared across both CPU-only and GPU nodes on an HPC cluster.
+Use the [comparison procedure](VALIDATION.md). Keep both hashes and verify that the GPU performed work.
 
-### Why is a `bin/muscle` symlink created next to `bin/supermuscle`?
-Purely for drop-in compatibility with existing pipelines and scripts that invoke `muscle`. Both names execute the exact same `supermuscle` binary.
+### Can the unified binary run without an NVIDIA GPU?
+
+Yes. CPU execution is the default. The Linux unified build defers CUDA initialization
+until the GPU dispatch check. The target CPU must still support the build's instruction set.
+
+### Why is there a `bin/muscle` symlink?
+
+Existing scripts can invoke `muscle` via the local link to `supermuscle`.
+Installation of this link is optional.
 
 ### What about Windows or macOS?
 SuperMUSCLE currently targets **Linux x86_64** (AVX2/FMA + optional NVIDIA CUDA). On Windows, you can build and run SuperMUSCLE inside **WSL2 (Ubuntu)** or Docker.
 
 ### How does SuperMUSCLE relate to SuperPhylo?
-- **SuperMUSCLE** is the standalone, ultra-fast multiple sequence alignment engine.
-- **[SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo)** orchestrates end-to-end perturbation-ensemble phylogenetics (`SuperMUSCLE` → streaming trimming → `SuperFastTree` → `SuperMRE` consensus → depth-stratified `EBC` diagnostics & iTOL export).
+SuperMUSCLE is a multiple sequence alignment program.
+[SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo) can schedule replicate alignments, run SuperFastTree, build a SuperMRE consensus and report split frequencies.

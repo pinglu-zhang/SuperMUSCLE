@@ -8,14 +8,7 @@ int main(int argc, char **argv)
 	for (int i = 1; i < argc; ++i)
 		{
 		string s = string(argv[i]);
-		if (s == "-h")
-			{
-			void Usage(FILE *f);
-			Usage(stdout);
-			return 0;
-			}
-
-		if (s == "-help" || s == "--help")
+		if (s == "-h" || s == "-help" || s == "--help")
 			{
 			void Usage(FILE *f);
 			Usage(stdout);
@@ -24,20 +17,20 @@ int main(int argc, char **argv)
 		}
 
 	MyCmdLine(argc, argv);
-	if (!opt(quiet))
-		PrintBanner(stderr);
 
 	uint CmdCount = 0;
 #define C(x)	if (optset_##x) ++CmdCount;
 #include "cmds.h"
 	if (CmdCount == 0)
 		{
-		fprintf(stderr, "supermuscle: specify a command such as -align or -super5 (see -help)\n");
+		fprintf(stderr, "supermuscle: error: specify a command such as -align or -super5 (see --help)\n");
 		return 1;
 		}
 	if (CmdCount > 1)
 		Die("More than one command specified");
 
+	if (!opt(quiet))
+		PrintBanner(stderr);
 	CheckCommandPaths();
 	SetLogFileName(opt(log));
 	LogProgramInfoAndCmdLine();

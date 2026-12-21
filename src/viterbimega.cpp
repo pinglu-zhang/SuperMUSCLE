@@ -218,8 +218,7 @@ static float ViterbiMega(XDPMem &Mem, const vector<vector<byte> > &ProfA,
 
 void AlignMega2()
 	{
-// pymoo optimization
-// gapopen=0.847836 gapext=0.105778 termgapopen=0.000000 termgapext=0.097557
+// Default gap penalties were rounded from the pymoo optimization.
 	float IntOpen = float(-optd(gapopen, 0.85));
 	float IntExt = float(-optd(gapext, 0.10));
 	float TermOpen = float(-optd(termgapopen, 0.0));

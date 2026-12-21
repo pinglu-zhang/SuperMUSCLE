@@ -1,6 +1,6 @@
 # Installation & Build Guide
 
-SuperMUSCLE compiles into a single self-contained Linux x86_64 executable (`bin/supermuscle`) alongside a compatibility symlink (`bin/muscle`).
+SuperMUSCLE compiles into a Linux x86_64 executable (`bin/supermuscle`) alongside a compatibility symlink (`bin/muscle`).
 
 ---
 
@@ -12,7 +12,7 @@ SuperMUSCLE compiles into a single self-contained Linux x86_64 executable (`bin/
 | **CPU** | x86_64 with `AVX2` and `FMA` instruction sets (Intel Haswell 2013+ / AMD Excavator 2015+) |
 | **Host Build Tools** | `g++` (GCC 9.4+ for the host CPU build, GCC 11+ for `PORTABLE=1`), `make`, GNU `ld`, GNU `patch`, `sed` |
 | **CUDA Toolkit** *(optional)* | CUDA Toolkit 12.x (`nvcc` + `libcudart_static.a`) for unified CPU+GPU builds |
-| **NVIDIA Driver** *(runtime, optional)* | Only required when passing `-gpu`; default CPU runs require **no NVIDIA driver or CUDA runtime** |
+| **NVIDIA Driver** *(runtime, optional)* | Required for CUDA execution. The unified build links the CUDA runtime statically. |
 
 Check your toolchain before building:
 
@@ -45,7 +45,9 @@ make -j"$(nproc)" CUDA_HOME=/usr/local/cuda
 
 ### Option B: Portable Multi-Architecture Build (HPC Clusters / Distribution)
 
-Use `PORTABLE=1` whenever the binary will run on **different CPU generations or multiple NVIDIA GPU models**. It sets `-march=x86-64-v3` (portable AVX2+FMA, avoiding AVX-512 `Illegal instruction` crashes on older nodes) and embeds SASS for `sm_75` through `sm_120` plus PTX:
+For Linux x86-64 systems supporting x86-64-v3, `PORTABLE=1` selects `-march=x86-64-v3`.
+The unified build includes only the requested GPU targets supported by `nvcc` and emits
+PTX for the highest included target. See [build variables](../gpu/README.md).
 
 ```bash
 make -j"$(nproc)" PORTABLE=1
@@ -57,7 +59,7 @@ make -j"$(nproc)" PORTABLE=1
 # Native to current machine
 make -j"$(nproc)" CPU_ONLY=1
 
-# Portable across any AVX2+FMA x86_64 Linux cluster
+# For Linux x86-64 hosts that support x86-64-v3
 make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1
 ```
 
@@ -127,26 +129,23 @@ Run these quick checks using the datasets bundled in `test_data/`:
 
 ```bash
 # 1. Version & CLI help
-./bin/supermuscle -version
-./bin/supermuscle -h
+./bin/supermuscle --version
+./bin/supermuscle --help
 
 # 2. Small protein alignment (-align)
 ./bin/supermuscle -align test_data/fa/BB11001 -threads 4 -output /tmp/bb11001.afa
 
 # 3. Medium protein superfamily alignment (-super5)
 ./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 16 -output /tmp/rdrp_cpu.afa
-
-# 4. Optional: verify SHA-256 bit-identical GPU output (unified CUDA build)
-./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 16 -gpu -output /tmp/rdrp_gpu.afa
-sha256sum /tmp/rdrp_cpu.afa /tmp/rdrp_gpu.afa
 ```
 
-Expected output of `-version`:
+Example `--version` output on Linux
 
 ```text
-SuperMUSCLE 1.0.0 (based on MUSCLE 5.3).linux64 [<git-rev>]
-Built <Date> <Time>
+SuperMUSCLE 1.0.0 (based on MUSCLE 5.3) linux64 [<git-rev>]
 ```
+
+See [validation](VALIDATION.md) for CPU and CUDA comparison commands and test conditions.
 
 ## Install all three repositories
 
@@ -169,7 +168,7 @@ make -C SuperPhylo install PREFIX="$PREFIX"
 python3 -m venv "$PREFIX/share/superphylo/venv"
 "$PREFIX/share/superphylo/venv/bin/python" -m pip install ./SuperPhylo
 export PATH="$PREFIX/share/superphylo/venv/bin:$PREFIX/bin:$PATH"
-supermuscle -version
+supermuscle --version
 superfasttree --version
 supermre --version
 superphylo-diag --version

@@ -49,7 +49,7 @@ static void HTML_Head(FILE *f)
 "<html lang=\"en\">\n"
 "<head>\n"
 "    <meta charset=\"utf-8\">\n"
-"    <title>Muscle5 alignment</title>\n"
+"    <title>SuperMUSCLE alignment confidence</title>\n"
 "    <style>\n"
 "        .MonoBold {font-family: monospace; font-weight: bold; font-size: 16px;}\n"
 	);

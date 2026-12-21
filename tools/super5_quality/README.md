@@ -1,8 +1,12 @@
-# Optional Super5 Column Refinement Tools
+# Super5 development tools
 
-The Python scripts in this directory are optional post-processing utilities for small-to-medium alignments. They merge compatible `-super5` columns using an independent guide alignment (such as `-align` or MAFFT L-INS-i) while preserving existing residue pairs by default.
+These Python scripts compare column refinements on saved Super5 alignments.
+They run separately from `supermuscle` and are excluded from `make install`.
+Use inputs small enough to generate a guide alignment with `-align` or MAFFT L-INS-i.
 
-> **Note**: These tools are **not** part of the standard large-scale `-super5` pipeline and are intended only for datasets small enough to run an `-align` or MAFFT guide alignment.
+For a comparison, keep the input sequences, original alignment, guide and refinement
+policy with the output. The default merge policy preserves existing residue pairs.
+See [ensemble evaluation](ensemble_quality.md) for the additional measurements.
 
 ## Usage
 

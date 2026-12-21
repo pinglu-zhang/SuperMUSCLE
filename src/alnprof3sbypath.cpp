@@ -12,13 +12,13 @@ static bool InitPPStart()
 static bool g_PPStartInitDone = InitPPStart();
 
 // MM
-//  Ai–1	Ai		Out
+//  Ai-1	Ai		Out
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
 //  -		-	GG	GG
 //  
-//  Bj–1	Bj
+//  Bj-1	Bj
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
@@ -33,7 +33,7 @@ static void SetDimersMM(
 	}
 
 // MD
-//  Ai–1	Ai		Out
+//  Ai-1	Ai		Out
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
@@ -52,7 +52,7 @@ static void SetDimersMD(
 	}
 
 // DD
-//  Ai–1	Ai		Out
+//  Ai-1	Ai		Out
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
@@ -74,7 +74,7 @@ static void SetDimersDD(
 //  X		-	?L	LG
 //  -		-	?G	GG
 
-//  Bj–1	Bj
+//  Bj-1	Bj
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
@@ -89,7 +89,7 @@ static void SetDimersMI(
 	}
 
 // DM
-//  Ai–1	Ai		Out
+//  Ai-1	Ai		Out
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
@@ -112,7 +112,7 @@ static void SetDimersDM(
 //  -		X	?L	GL
 //  -		-	?G	GG
 
-//  Bj–1	Bj
+//  Bj-1	Bj
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
@@ -164,7 +164,7 @@ static void SetDimersDI(
 //  (-)		(-)		Out
 //  -		-	??	GG
 
-//  Bj–1	Bj
+//  Bj-1	Bj
 //  X		X	LL	LL
 //  X		-	LG	LG
 //  -		X	GL	GL
