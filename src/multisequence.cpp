@@ -6,8 +6,34 @@
 uint MultiSequence::m_NewCount;
 uint MultiSequence::m_DeleteCount;
 
+static const char *DetectCompressedMagic(const string &filename)
+	{
+	FILE *f = fopen(filename.c_str(), "rb");
+	if (f == 0)
+		return 0;
+	unsigned char hdr[6] = {0, 0, 0, 0, 0, 0};
+	size_t n = fread(hdr, 1, sizeof(hdr), f);
+	fclose(f);
+	if (n >= 2 && hdr[0] == 0x1F && hdr[1] == 0x8B)
+		return "gzip";
+	if (n >= 4 && hdr[0] == 0x28 && hdr[1] == 0xB5 && hdr[2] == 0x2F && hdr[3] == 0xFD)
+		return "zstd";
+	if (n >= 3 && hdr[0] == 'B' && hdr[1] == 'Z' && hdr[2] == 'h')
+		return "bzip2";
+	if (n >= 6 && hdr[0] == 0xFD && hdr[1] == '7' && hdr[2] == 'z' &&
+	    hdr[3] == 'X' && hdr[4] == 'Z' && hdr[5] == 0x00)
+		return "xz";
+	if (n >= 4 && hdr[0] == 'P' && hdr[1] == 'K' && hdr[2] == 0x03 && hdr[3] == 0x04)
+		return "zip";
+	return 0;
+	}
+
 void MultiSequence::LoadMFA(const string& filename, bool stripGaps)
 	{
+	if (const char *kind = DetectCompressedMagic(filename))
+		Die("Input '%s' is %s-compressed; decompress it to plain FASTA first (or run via superphylo)",
+		  filename.c_str(), kind);
+
 	// try opening file
 	FileBuffer infile(filename.c_str());
 

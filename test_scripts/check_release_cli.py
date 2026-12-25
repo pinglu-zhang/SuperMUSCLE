@@ -52,6 +52,11 @@ def main():
         for out_flag in ("-o", "-out"):
             out = run("-super5", raw, "-t", "1", "-quiet", out_flag, "-")
             assert out.stdout.startswith(">") and not out.stderr, out
+
+        gz_fa = root / "seqs.fa.gz"
+        gz_fa.write_bytes(b"\x1f\x8b\x08\x00dummy")
+        gz_err = run("-super5", gz_fa, "-o", "-", fail=True).stderr
+        assert "gzip-compressed" in gz_err and "decompress" in gz_err, gz_err
         log = (root / "align.log").read_text()
         assert "supermuscle: warning:" in log and "only apply to -super5" in log, log
         disp = run("-disperse", efa, "-quiet", "-log", "disperse.log")

@@ -1,5 +1,8 @@
 # SuperMUSCLE
 
+[![CI](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml/badge.svg)](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
 SuperMUSCLE is a multiple sequence alignment program based on MUSCLE 5.3
 by Robert C. Edgar ([upstream source](https://github.com/rcedgar/muscle),
 [starting commit](https://github.com/rcedgar/muscle/commit/29aa0671d0e46c862457749c7f2d87f29007b8eb)).

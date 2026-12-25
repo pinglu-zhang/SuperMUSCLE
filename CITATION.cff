@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use SuperMUSCLE, please cite this repository and the upstream MUSCLE 5 publication."
+title: "SuperMUSCLE"
+version: "1.0.0"
+license: "GPL-3.0-only"
+repository-code: "https://github.com/pinglu-zhang/SuperMUSCLE"
+authors:
+  - family-names: "Zhang"
+    given-names: "Pinglu"
+references:
+  - type: article
+    title: "Muscle5: High-accuracy alignment ensembles enable unbiased assessments of sequence homology and phylogeny"
+    authors:
+      - family-names: "Edgar"
+        given-names: "Robert C."
+    journal: "Nature Communications"
+    volume: 13
+    year: 2022
+    doi: "10.1038/s41467-022-34630-w"
