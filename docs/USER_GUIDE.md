@@ -93,10 +93,10 @@ supermuscle -super5 superfamily.fa -threads 32 -gpu -quiet -log run.log -output 
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| `-output <FILE>` | Required for alignment | `-` writes to stdout. Use `@` for per-replicate files |
-| `-threads <N>` | CPU cores | Limited by the OpenMP maximum |
+| `-output <FILE>` | Required for alignment | `-` writes to stdout. Aliases `-o`, `-out`. Use `@` for per-replicate files |
+| `-threads <N>` | CPU cores | Limited by the OpenMP maximum (alias `-t`) |
 | `-gpu` | Off (CPU) | Request CUDA acceleration (`-align` and `-super5`) |
-| `-gpu_device <ID>` | `0` | Zero-based device, requires `-gpu` |
+| `-gpu_device <ID>` | `0` | Zero-based device, requires `-gpu` (alias `-gpu-device`) |
 | `-nt` / `-amino` | Auto | Force nucleotide or protein for `-super5` only |
 | `-perm <PERM>` | `none` | `none`, `abc`, `acb`, `bca`. Use `all` only with `-super5` and `@` |
 | `-perturb <SEED>` | `0` | HMM parameter perturbation seed (`0` = unperturbed default; `1, 2, ...` = perturbed) |

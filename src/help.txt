@@ -18,7 +18,8 @@ Write an ensemble with one aligned FASTA per "<PERM.SEED" entry
     supermuscle -align input.fa -stratified -output stratified_ensemble.efa
     supermuscle -align input.fa -diversified -output diversified_ensemble.efa
 
-    -output - writes to stdout. Super5 writes separate FASTA files.
+    -output - writes to stdout (aliases -o, -out; -t aliases -threads).
+    Super5 writes separate FASTA files.
     Use -super5 -perm all with @ in the output path for four permutations.
     Repeat with different -perturb seeds for additional replicates.
     -nt and -amino apply to -super5. -align detects the alphabet.

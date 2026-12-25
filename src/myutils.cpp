@@ -2503,6 +2503,12 @@ void MyCmdLine(int argc, char **argv)
 		if (Arg.size() > 1 && Arg[0] == '-')
 			{
 			string LongName = (Arg.size() > 2 && Arg[1] == '-' ? Arg.substr(2) : Arg.substr(1));
+			if (LongName == "o" || LongName == "out")
+				LongName = "output";
+			else if (LongName == "t")
+				LongName = "threads";
+			else if (LongName == "gpu-device")
+				LongName = "gpu_device";
 			if (LongName == "version")
 				{
 				void cmd_version();

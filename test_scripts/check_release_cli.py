@@ -42,11 +42,16 @@ def main():
         raw.write_text(msa.replace("-", ""))
         assert "-gpu_device" in run("-align", raw, "-gpu_device", "0", "-output", "-",
                                     fail=True).stderr
+        assert "-gpu_device" in run("-align", raw, "-gpu-device", "0", "-o", "-",
+                                    fail=True).stderr
         for args in (("-align", raw, "-amino", "-log", "align.log"), ("-super5", raw),
                      ("-maxcc", efa), ("-letterconf", efa, "-ref", ref)):
             out = run(*args, "-threads", "1", "-quiet", "-output", "-")
             assert out.stdout.startswith(">") and not out.stderr, out
             assert not (root / "-").exists()
+        for out_flag in ("-o", "-out"):
+            out = run("-super5", raw, "-t", "1", "-quiet", out_flag, "-")
+            assert out.stdout.startswith(">") and not out.stderr, out
         log = (root / "align.log").read_text()
         assert "supermuscle: warning:" in log and "only apply to -super5" in log, log
         disp = run("-disperse", efa, "-quiet", "-log", "disperse.log")

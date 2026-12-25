@@ -4,6 +4,7 @@ SuperMUSCLE is a derivative work continuing development of [MUSCLE5](https://git
 
 ## Unreleased
 
+- Added command-line aliases `-o`/`-out` (for `-output`), `-t` (for `-threads`), and `-gpu-device` (for `-gpu_device`).
 - Updated `--help` and the single-line `--version` output. Errors and warnings include the `supermuscle` command name.
 - Updated the HTML title and Jalview group name for letter confidence. The feature keys remain `LC0` through `LC9`.
 - Added [validation instructions](docs/VALIDATION.md) and documented the scope of the Super5 development tools.
