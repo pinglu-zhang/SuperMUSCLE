@@ -3,113 +3,120 @@
 [![CI](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml/badge.svg)](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-SuperMUSCLE is a multiple sequence alignment program based on MUSCLE 5.3
+SuperMUSCLE 1.0.0 is a multiple sequence alignment program based on MUSCLE 5.3
 by Robert C. Edgar ([upstream source](https://github.com/rcedgar/muscle),
 [starting commit](https://github.com/rcedgar/muscle/commit/29aa0671d0e46c862457749c7f2d87f29007b8eb)).
-The `supermuscle` command reads protein or nucleotide sequences in FASTA
-format and writes aligned FASTA.
+The `supermuscle` command reads uncompressed protein or nucleotide FASTA files
+and writes aligned FASTA.
 
 ```bash
-supermuscle -align proteins.fa -output proteins.afa
-supermuscle -super5 sequences.fa -nt -output sequences.afa
+supermuscle -align proteins.fa -t 16 -o proteins.afa
+supermuscle -super5 sequences.fa -nt -t 16 -o sequences.afa
 ```
 
-Use `-align` for all-pairs alignment and `-super5` for larger sequence sets.
-Both modes detect the alphabet. Super5 also accepts `-nt` and `-amino`.
-CPU execution is the default. CUDA-enabled builds accept `-gpu`.
+### Key Additions over Upstream MUSCLE 5.3
 
-Generate [perturbation ensembles](docs/ENSEMBLES.md) with `-perm` and `-perturb`.
-Use `-maxcc` to select a replicate from an ensemble FASTA file or a list of
-alignment paths, and `-letterconf` to compute residue confidence.
+- **Optional CUDA GPU acceleration**: Unified Linux executable defaults to CPU and enables CUDA offload for `-align` and `-super5` via `-gpu` and `-gpu_device` (alias `-gpu-device`), with `CPU_ONLY=1` available when no CUDA Toolkit is installed.
+- **Large-scale Super5 refinements**: Length-normalized k-mer retrieval, sparse clustering, wavefront progressive joins, and streaming FASTA projection for large sequence sets.
+- **Streaming MaxCC selection**: `-maxcc` accepts either an `.efa` file or a newline-delimited list of `.afa` paths without loading the full ensemble into memory.
+- **CLI ergonomics**: Supports short aliases `-o`/`-out` (for `-output`), `-t` (for `-threads`), and `-gpu-device` (for `-gpu_device`), plus clear diagnostics if compressed archives are passed directly.
 
-## Building from Source (Linux x86_64)
+### Ecosystem
 
-### Requirements
+SuperMUSCLE is part of a three-repository phylogenetics toolkit:
 
-- **OS / CPU**: Linux x86_64 with `AVX2` and `FMA` support
-- Host toolchain includes GCC 9.4+ (GCC 11+ for `PORTABLE=1`), `GNU Make`, `GNU ld`, `GNU patch`, `sed`
-- **CUDA Toolchain** *(optional, for unified CPU+GPU binary)*: CUDA Toolkit 12.x (`nvcc` and `libcudart_static`)
-
-### Build Commands
-
-```bash
-# Unified CPU + GPU executable (auto-detects local GPU arch via nvidia-smi)
-make -j16 CUDA_HOME=/usr/local/cuda
-
-# x86-64-v3 CPU and CUDA architectures supported by the installed nvcc
-make -j16 PORTABLE=1
-
-# CPU build without the CUDA Toolkit
-make -j16 CPU_ONLY=1
-
-# Install the existing bin/supermuscle build to /usr/local/bin
-make install PREFIX=/usr/local
-
-# Clean build artifacts
-make clean
-```
-
-A multi-stage [`Dockerfile`](Dockerfile) is also provided for containerized CPU or CUDA builds.
+1. **SuperMUSCLE** *(this repository)* — multiple sequence alignment and perturbation ensembles (`supermuscle`).
+2. **[SuperFastTree](https://github.com/pinglu-zhang/SuperFastTree)** — CPU/CUDA maximum-likelihood tree inference with discrete Gamma4 refinement (`superfasttree`).
+3. **[SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo)** — end-to-end 25-replicate perturbation workflow, `supermre` consensus, and depth-stratified diagnostics (`superphylo`).
 
 ---
 
-## Check the build
+## Quick Start
+
+### 1. Build from Source (Linux x86_64)
+
+- **Toolchain**: GCC 9.4+ (GCC 11+ for `PORTABLE=1`), `GNU Make`, `GNU ld`, `GNU patch`, `sed`.
+- **CPU target**: Default builds target the host compiler architecture; `PORTABLE=1` targets `x86-64-v3` (AVX2 and FMA).
+- **CUDA** *(optional, for unified CPU+GPU builds)*: CUDA Toolkit 12.x (`nvcc` and `libcudart_static`).
+
+```bash
+git clone https://github.com/pinglu-zhang/SuperMUSCLE.git muscle
+cd muscle
+
+# Unified CPU + GPU executable (auto-detects local GPU arch via nvidia-smi)
+make -j16 CUDA_HOME=/usr/local/cuda
+
+# Portable x86-64-v3 CPU and CUDA architectures supported by the installed nvcc
+make -j16 PORTABLE=1
+
+# Pure CPU build without the CUDA Toolkit
+make -j16 CPU_ONLY=1
+
+# Install the built bin/supermuscle binary
+make install PREFIX="$HOME/.local"
+```
+
+The build creates a local `bin/muscle` compatibility symlink. A standalone `make install` installs `supermuscle` only (pass `INSTALL_COMPAT_SYMLINK=1` to also install a `muscle` symlink; an existing regular `muscle` binary is never overwritten). A multi-stage [`Dockerfile`](Dockerfile) is also provided for CPU and CUDA container builds.
+
+### 2. Verify the Build
 
 ```bash
 ./bin/supermuscle --version
 ./bin/supermuscle --help
-./bin/supermuscle -align test_data/fa/BB11001 -threads 8 -output bb11001.afa
-./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 16 -output rdrp.afa
+./bin/supermuscle -align test_data/fa/BB11001 -t 8 -o bb11001.afa
+./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -t 16 -o rdrp.afa
 ```
 
-See [validation](docs/VALIDATION.md) for CLI checks and CPU/CUDA comparisons.
+See [docs/VALIDATION.md](docs/VALIDATION.md) for CLI regression checks and CPU/CUDA byte-level comparisons.
 
-## Usage
+### 3. Common Usage
 
-For a CUDA build, add `-gpu` and optionally `-gpu_device N` to offload eligible stages.
+Use `-align` for all-pairs alignment and `-super5` for larger sequence sets. Both detect the alphabet automatically; `-super5` also accepts explicit `-nt` or `-amino`. Inputs must be uncompressed FASTA with unique sequence IDs (for `.gz`/`.zst` inputs, Newick-unsafe IDs, or deduplication, run via [SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo)).
 
 ```bash
-# Standard alignment (-align)
-supermuscle -align proteins.fa -threads 32 -output aligned.afa
-supermuscle -align proteins.fa -threads 32 -gpu -output aligned.afa
+# Standard alignment (-align) on CPU or CUDA GPU
+supermuscle -align proteins.fa -t 32 -o aligned.afa
+supermuscle -align proteins.fa -t 32 -gpu -o aligned.afa
 
-# Alignment of a large sequence set (-super5)
-supermuscle -super5 superfamily.fa -threads 32 -gpu -output aligned.afa
+# Large sequence set (-super5) with CUDA acceleration
+supermuscle -super5 superfamily.fa -t 32 -gpu -o aligned.afa
 
+# Nucleotide alignment (-nt) targeting a specific GPU device
+supermuscle -super5 sequences_nt.fa -nt -t 32 -gpu -gpu_device 0 -o aligned_nt.afa
+
+# Four Super5 guide-tree permutations for one perturbation seed
 mkdir -p reps
-# Four Super5 permutations for one seed
-supermuscle -super5 superfamily.fa -perm all -perturb 1 -threads 32 -gpu -output reps/aln_@.afa
+supermuscle -super5 superfamily.fa -perm all -perturb 1 -t 32 -gpu -o reps/aln_@.afa
 
-# Nucleotide alignment (-nt) with explicit GPU selection (-gpu_device)
-supermuscle -super5 sequences_nt.fa -nt -threads 32 -gpu -gpu_device 0 -output aligned_nt.afa
-
-# Ensemble analysis from EFA or an ordered list of paths
-supermuscle -align proteins.fa -stratified -threads 32 -gpu -output ensemble.efa
-supermuscle -maxcc ensemble.efa -threads 32 -output maxcc.afa
-supermuscle -maxcc replicate_paths.txt -threads 32 -output maxcc.afa
-supermuscle -letterconf ensemble.efa -ref maxcc.afa -threads 32 -output letterconf.afa
+# Ensemble analysis from EFA or a text list of alignment paths
+supermuscle -align proteins.fa -stratified -t 32 -gpu -o ensemble.efa
+supermuscle -maxcc ensemble.efa -t 32 -o maxcc.afa
+supermuscle -maxcc replicate_paths.txt -t 32 -o maxcc.afa
+supermuscle -letterconf ensemble.efa -ref maxcc.afa -t 32 -o letterconf.afa
 ```
 
-The build creates a local `bin/muscle` symlink. A standalone `make install` reuses the existing binary, including a `CPU_ONLY=1` build. Use `make install INSTALL_COMPAT_SYMLINK=1` to install the link too. An existing regular `muscle` file blocks that option. Run `supermuscle --help` for the full CLI summary.
+Run `supermuscle --help` for the complete CLI summary.
+
+---
 
 ## Documentation
 
-- [Installation](docs/INSTALLATION.md) covers CPU and CUDA builds and installation paths.
-- [User guide](docs/USER_GUIDE.md) explains inputs, outputs and alignment options.
-- [Ensembles](docs/ENSEMBLES.md) covers replicate generation, MaxCC and confidence measures.
-- [CUDA guide](docs/GPU_GUIDE.md) covers device selection, memory planning and logs.
-- [Troubleshooting](docs/TROUBLESHOOTING.md) covers CPU requirements, memory and input errors.
-- [Backend architecture](gpu/README.md) describes the integration patches and developer diagnostics.
-- [MUSCLE 5 manual](https://drive5.com/muscle5/manual) documents the upstream program.
+- [Installation](docs/INSTALLATION.md) — CPU/CUDA build flags, installation targets, and Docker builds.
+- [User guide](docs/USER_GUIDE.md) — inputs, outputs, `-align` vs `-super5`, and option reference.
+- [Ensembles](docs/ENSEMBLES.md) — perturbation replicates, MaxCC selection, and letter confidence.
+- [CUDA guide](docs/GPU_GUIDE.md) — GPU dispatch, device selection, memory budgets, and logs.
+- [Validation](docs/VALIDATION.md) — CLI checks, CPU/CUDA parity checks, and historical records.
+- [Troubleshooting](docs/TROUBLESHOOTING.md) — CPU targets, memory limits, and input errors.
+- [Backend architecture](gpu/README.md) — integration patches and CUDA internals.
+- [Super5 development tools](tools/super5_quality/README.md) — guide-based refinement utilities.
+- [MUSCLE 5 manual](https://drive5.com/muscle5/manual) — upstream documentation.
 
-The [Super5 development tools](tools/super5_quality/README.md) compare guide-based
-column refinements on saved alignments. [SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo)
-can use replicate alignments for tree inference, consensus and diagnostics.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## License & Citation
 
-This software is distributed under the **GNU General Public License v3.0** (see [`LICENSE`](LICENSE) and [`CHANGELOG.md`](CHANGELOG.md)).
+SuperMUSCLE is distributed under the **GNU General Public License v3.0** (`GPL-3.0-only`; see [LICENSE](LICENSE)).
 
-When using SuperMUSCLE, please cite the upstream MUSCLE 5 paper.
+Citation metadata is provided in [CITATION.cff](CITATION.cff) (accessible via GitHub's *Cite this repository* button). When using SuperMUSCLE, please cite this repository and the upstream MUSCLE 5 publication:
 
 > Edgar, R. C. (2022). Muscle5: High-accuracy alignment ensembles enable unbiased assessments of sequence homology and phylogeny. *Nature Communications*, **13**, 6968. https://doi.org/10.1038/s41467-022-34630-w
