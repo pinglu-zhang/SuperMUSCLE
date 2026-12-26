@@ -1,6 +1,8 @@
 # SuperMUSCLE
 
 [![CI](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml/badge.svg)](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml)
+[![Conda](https://img.shields.io/conda/vn/malab/supermuscle.svg)](https://anaconda.org/malab/supermuscle)
+[![Docker](https://img.shields.io/docker/v/pingluzhang/supermuscle?label=docker&sort=semver)](https://hub.docker.com/r/pingluzhang/supermuscle)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 SuperMUSCLE 1.0.0 is a multiple sequence alignment program based on MUSCLE 5.3
@@ -33,7 +35,35 @@ SuperMUSCLE is part of a three-repository phylogenetics toolkit:
 
 ## Quick Start
 
-### 1. Build from Source (Linux x86_64)
+### 1. Install via Conda or Docker (Recommended)
+
+Prebuilt Linux x86_64 binaries target `glibc >= 2.17` (CentOS 7+ / Ubuntu 16.04+ / modern HPC clusters) and `x86-64-v3` (AVX2/FMA). CUDA builds support NVIDIA GPUs from Volta (`sm_70`) through Blackwell (`sm_120`).
+
+```bash
+# Conda (auto-selects CUDA 12 on GPU hosts, or pure CPU on CPU-only hosts)
+conda install -c malab -c conda-forge supermuscle
+
+# Force the pure-CPU Conda build on a GPU host
+conda install -c malab -c conda-forge "supermuscle=1.0.0=cpu_*"
+```
+
+```bash
+# Docker — CPU image
+docker pull pingluzhang/supermuscle:1.0.0
+docker run --rm -v "$PWD:/data" pingluzhang/supermuscle:1.0.0 \
+  -align /data/proteins.fa -t 16 -o /data/proteins.afa
+
+# Docker — Unified CPU + CUDA 12.8 image
+docker pull pingluzhang/supermuscle:1.0.0-cuda
+docker run --rm --gpus all -v "$PWD:/data" pingluzhang/supermuscle:1.0.0-cuda \
+  -super5 /data/sequences.fa -t 16 -gpu -o /data/sequences.afa
+
+# Singularity / Apptainer (HPC)
+singularity exec --nv docker://pingluzhang/supermuscle:1.0.0-cuda \
+  supermuscle -super5 sequences.fa -t 16 -gpu -o sequences.afa
+```
+
+### 2. Build from Source (Linux x86_64)
 
 - **Toolchain**: GCC 9.4+ (GCC 11+ for `PORTABLE=1`), `GNU Make`, `GNU ld`, `GNU patch`, `sed`.
 - **CPU target**: Default builds target the host compiler architecture; `PORTABLE=1` targets `x86-64-v3` (AVX2 and FMA).
@@ -58,7 +88,7 @@ make install PREFIX="$HOME/.local"
 
 The build creates a local `bin/muscle` compatibility symlink. A standalone `make install` installs `supermuscle` only (pass `INSTALL_COMPAT_SYMLINK=1` to also install a `muscle` symlink; an existing regular `muscle` binary is never overwritten). A multi-stage [`Dockerfile`](Dockerfile) is also provided for CPU and CUDA container builds.
 
-### 2. Verify the Build
+### 3. Verify the Build
 
 ```bash
 ./bin/supermuscle --version
@@ -69,7 +99,7 @@ The build creates a local `bin/muscle` compatibility symlink. A standalone `make
 
 See [docs/VALIDATION.md](docs/VALIDATION.md) for CLI regression checks and CPU/CUDA byte-level comparisons.
 
-### 3. Common Usage
+### 4. Common Usage
 
 Use `-align` for all-pairs alignment and `-super5` for larger sequence sets. Both detect the alphabet automatically; `-super5` also accepts explicit `-nt` or `-amino`. Inputs must be uncompressed FASTA with unique sequence IDs (for `.gz`/`.zst` inputs, Newick-unsafe IDs, or deduplication, run via [SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo)).
 
