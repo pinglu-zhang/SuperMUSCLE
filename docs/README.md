@@ -9,7 +9,6 @@
 | [Validation](VALIDATION.md) | CLI checks, CPU/CUDA output comparisons and reference measurements. |
 | [Troubleshooting & FAQ](TROUBLESHOOTING.md) | Thread/RAM tuning, HPC cluster portability (`PORTABLE=1`), diagnosing common errors, and frequently asked questions. |
 | [GPU Backend Architecture (`gpu/README.md`)](../gpu/README.md) | Internal three-layer CUDA module design, zero-fuzz patch architecture, and developer diagnostics. |
-| [Super5 development tools (`tools/super5_quality/`)](../tools/super5_quality/README.md) | Guide-based column refinement and evaluation. |
 
 ## Build and run an example on x86-64-v3
 

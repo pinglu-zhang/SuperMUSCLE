@@ -1,179 +1,120 @@
 # Installation & Build Guide
 
-SuperMUSCLE compiles into a Linux x86_64 executable (`bin/supermuscle`) alongside a compatibility symlink (`bin/muscle`).
+SuperMUSCLE distributes prebuilt Linux x86_64 binaries via Conda and Docker, and can also be compiled from source into `bin/supermuscle` (with an optional local `bin/muscle` compatibility symlink).
 
 ---
 
-## 1. System Requirements
+## 1. Prebuilt Packages (Conda & Docker — Recommended)
 
-| Component | Requirement |
-| :--- | :--- |
-| **Operating System** | Linux x86_64 |
-| **CPU** | x86_64 with `AVX2` and `FMA` instruction sets (Intel Haswell 2013+ / AMD Excavator 2015+) |
-| **Host Build Tools** | `g++` (GCC 9.4+ for the host CPU build, GCC 11+ for `PORTABLE=1`), `make`, GNU `ld`, GNU `patch`, `sed` |
-| **CUDA Toolkit** *(optional)* | CUDA Toolkit 12.x (`nvcc` + `libcudart_static.a`) for unified CPU+GPU builds |
-| **NVIDIA Driver** *(runtime, optional)* | Required for CUDA execution. The unified build links the CUDA runtime statically. |
+Prebuilt packages target Linux x86_64 (`glibc >= 2.17`, `x86-64-v3`), with CUDA 12 builds covering NVIDIA Volta (`sm_70`) through Blackwell (`sm_120`).
 
-Check your toolchain before building:
+### Conda
 
 ```bash
-g++ --version
-make --version
-lscpu | grep -E "avx2|fma"
-nvcc --version        # optional, only for CUDA builds
-nvidia-smi            # optional, only on GPU nodes
+# Auto-selects CUDA 12 on GPU hosts, or pure CPU on CPU-only hosts
+conda install -c malab -c conda-forge supermuscle
+
+# Force the pure-CPU build on a GPU host
+conda install -c malab -c conda-forge "supermuscle=1.0.0=cpu_*"
+```
+
+### Docker & Singularity / Apptainer
+
+```bash
+# CPU image
+docker pull pingluzhang/supermuscle:1.0.0
+docker run --rm -v "$PWD:/data" pingluzhang/supermuscle:1.0.0 \
+  -align /data/proteins.fa -t 16 -o /data/proteins.afa
+
+# Unified CPU + CUDA 12.8 image
+docker pull pingluzhang/supermuscle:1.0.0-cuda
+docker run --rm --gpus all -v "$PWD:/data" pingluzhang/supermuscle:1.0.0-cuda \
+  -super5 /data/sequences.fa -t 16 -gpu -o /data/sequences.afa
+
+# Singularity / Apptainer (HPC clusters)
+singularity exec --nv docker://pingluzhang/supermuscle:1.0.0-cuda \
+  supermuscle -super5 sequences.fa -t 16 -gpu -o sequences.afa
 ```
 
 ---
 
 ## 2. Building from Source
 
-Clone the repository and choose the build mode that matches your target environment:
+### System Requirements
+
+| Component | Requirement |
+| :--- | :--- |
+| **Operating System** | Linux x86_64 |
+| **CPU** | x86_64 with `AVX2` and `FMA` (Intel Haswell 2013+ / AMD Excavator 2015+) |
+| **Host Build Tools** | `g++` (GCC 9.4+ for host CPU builds, GCC 11+ for `PORTABLE=1`), `make`, GNU `ld`, GNU `patch`, `sed` |
+| **CUDA Toolkit** *(optional)* | CUDA Toolkit 12.x (`nvcc` + `libcudart_static.a`) for unified CPU+GPU builds |
+| **NVIDIA Driver** *(runtime, optional)* | Required for CUDA execution; the unified build links `libcudart` statically |
 
 ```bash
 git clone https://github.com/pinglu-zhang/SuperMUSCLE.git
 cd SuperMUSCLE
 ```
 
-### Option A: Unified CPU + CUDA Binary (Local Workstation / Single GPU Server)
-
-Auto-detects your local GPU compute capability via `nvidia-smi` (falls back to `sm_80` on headless build nodes) and compiles with `-march=native`:
+### Build Modes
 
 ```bash
+# Unified CPU + CUDA (auto-detects local GPU arch via nvidia-smi)
 make -j"$(nproc)" CUDA_HOME=/usr/local/cuda
-```
 
-### Option B: Portable Multi-Architecture Build (HPC Clusters / Distribution)
-
-For Linux x86-64 systems supporting x86-64-v3, `PORTABLE=1` selects `-march=x86-64-v3`.
-The unified build includes only the requested GPU targets supported by `nvcc` and emits
-PTX for the highest included target. See [build variables](../gpu/README.md).
-
-```bash
+# Portable x86-64-v3 CPU + multi-arch CUDA fatbin (for HPC clusters)
 make -j"$(nproc)" PORTABLE=1
-```
 
-### Option C: Pure CPU Build (No CUDA Toolkit Required)
-
-```bash
-# Native to current machine
+# Pure CPU build (no CUDA Toolkit required)
 make -j"$(nproc)" CPU_ONLY=1
-
-# For Linux x86-64 hosts that support x86-64-v3
 make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1
+
+# Custom GPU architectures (e.g., V100=70, A100=80, L40/4090=89, H100=90, Blackwell=120)
+make -j"$(nproc)" PORTABLE=1 CUDA_ARCHS="70 75 80 86 89 90 100 120"
 ```
 
-### Option D: Custom GPU Targets or Compiler Arch Flags
+See [gpu/README.md](../gpu/README.md) for all Makefile variables.
+
+### Installing to `PATH`
+
+A standalone `make install` copies the built executable, preserving its last build flags. Only `supermuscle` is installed by default; pass `INSTALL_COMPAT_SYMLINK=1` to also install a `muscle` symlink (existing regular files named `muscle` are never overwritten).
 
 ```bash
-# Specific single GPU architecture (e.g., A100 = 80, RTX 4090/L40S = 89, H100 = 90, Blackwell = 120)
-make -j"$(nproc)" CUDA_ARCH=80
-
-# Specific list of GPU architectures
-make -j"$(nproc)" CUDA_ARCHS="80 86 89 90"
-
-# Custom CPU architecture flags
-make -j"$(nproc)" ARCH_FLAGS="-march=x86-64-v3"
-```
-
----
-
-## 3. Installing to `PATH`
-
-A standalone `make install` copies the existing executable, preserving the last build flags. After `make CPU_ONLY=1`, installation needs no CUDA toolkit. Run the build again before installing if sources or flags change. With no binary present, install builds it using the supplied make variables.
-
-Only `supermuscle` is installed by default. The local `bin/muscle` symlink stays in the build tree. To install a compatibility link, use `make install INSTALL_COMPAT_SYMLINK=1`. This option refuses to replace a regular file or directory named `muscle`.
-
-```bash
-# System-wide (/usr/local/bin)
-sudo make install PREFIX=/usr/local
-
 # User-local (no root required)
 make install PREFIX="$HOME/.local"
 export PATH="$HOME/.local/bin:$PATH"
+
+# System-wide
+sudo make install PREFIX=/usr/local
 ```
 
-To clean all build artifacts:
-
-```bash
-make clean
-```
+Clean build artifacts with `make clean`.
 
 ---
 
-## 4. Docker Container Build
+## 3. Building the Docker Image Locally
 
 A multi-stage [`Dockerfile`](../Dockerfile) is included at the repository root:
 
 ```bash
 # Pure-CPU portable image
-docker build -t supermuscle:latest .
-docker run --rm -v "$PWD:/data" supermuscle:latest -super5 /data/input.fa -threads 16 -output /data/aln.afa
+docker build -t supermuscle:1.0.0 .
 
-# Unified CPU + CUDA image (requires NVIDIA Container Toolkit at runtime)
+# Unified CPU + CUDA image
 docker build \
-  --build-arg BASE_IMAGE=nvidia/cuda:12.6.3-devel-ubuntu22.04 \
-  --build-arg RUNTIME_IMAGE=ubuntu:22.04 \
+  --build-arg BASE_IMAGE=nvidia/cuda:12.8.1-devel-ubuntu22.04 \
+  --build-arg RUNTIME_IMAGE=nvidia/cuda:12.8.1-base-ubuntu22.04 \
   --build-arg BUILD_ARGS="PORTABLE=1" \
-  -t supermuscle:cuda .
-
-docker run --rm --gpus all -v "$PWD:/data" supermuscle:cuda \
-  -super5 /data/input.fa -threads 16 -gpu -output /data/aln.afa
+  -t supermuscle:1.0.0-cuda .
 ```
 
 ---
 
-## 5. Verifying Your Installation
-
-Run these quick checks using the datasets bundled in `test_data/`:
+## 4. Verifying Your Installation
 
 ```bash
-# 1. Version & CLI help
-./bin/supermuscle --version
-./bin/supermuscle --help
-
-# 2. Small protein alignment (-align)
-./bin/supermuscle -align test_data/fa/BB11001 -threads 4 -output /tmp/bb11001.afa
-
-# 3. Medium protein superfamily alignment (-super5)
-./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 16 -output /tmp/rdrp_cpu.afa
-```
-
-Example `--version` output on Linux
-
-```text
-SuperMUSCLE 1.0.0 (based on MUSCLE 5.3) linux64 [<git-rev>]
-```
-
-See [validation](VALIDATION.md) for CPU and CUDA comparison commands and test conditions.
-
-## Install all three repositories
-
-Start in an empty directory on Linux x86-64 with Git, GNU Make, GNU patch, CMake, GCC 11+ with OpenMP and Python 3.9+ with venv. SuperPhylo uses C++17 with [floating-point `std::from_chars`](https://gcc.gnu.org/gcc-11/changes.html). The tree engine itself uses C++11. These independent clones build CPU executables for the current host.
-
-```bash
-PREFIX="$HOME/.local"
-git clone https://github.com/pinglu-zhang/SuperMUSCLE.git muscle
-git clone https://github.com/pinglu-zhang/SuperFastTree.git SuperFastTree
-git clone https://github.com/pinglu-zhang/SuperPhylo.git SuperPhylo
-
-make -C muscle -j"$(nproc)" CPU_ONLY=1
-make -C muscle install PREFIX="$PREFIX"
-cmake -S SuperFastTree -B SuperFastTree/build-cpu -DCMAKE_BUILD_TYPE=Release -DUSE_CUDA=OFF
-cmake --build SuperFastTree/build-cpu --parallel "$(nproc)"
-cmake --install SuperFastTree/build-cpu --prefix "$PREFIX"
-make -C SuperPhylo -j"$(nproc)"
-make -C SuperPhylo install PREFIX="$PREFIX"
-
-python3 -m venv "$PREFIX/share/superphylo/venv"
-"$PREFIX/share/superphylo/venv/bin/python" -m pip install ./SuperPhylo
-export PATH="$PREFIX/share/superphylo/venv/bin:$PREFIX/bin:$PATH"
 supermuscle --version
-superfasttree --version
-supermre --version
-superphylo-diag --version
-superphylo --version
-superphylo check --strict
+supermuscle -align test_data/fa/BB11001 -t 4 -o /tmp/bb11001.afa
+supermuscle -super5 test_data/rdrp/rdrp.fa -t 16 -o /tmp/rdrp_cpu.afa
 ```
 
-Keep both PATH entries in future shells. `check --strict` verifies the required executable identities. Inspect `ready_gpu` separately for CUDA. To test the three source trees together on an x86-64-v3 host, run `bash SuperPhylo/tests/verify_release.sh cpu` from the parent directory.
+See [validation](VALIDATION.md) for CLI checks and CPU/CUDA byte-level parity verification. For installing the full three-tool phylogenetics suite (`SuperMUSCLE` + `SuperFastTree` + `SuperPhylo`), see the [SuperPhylo Installation Guide](https://github.com/pinglu-zhang/SuperPhylo/blob/main/docs/INSTALLATION.md).

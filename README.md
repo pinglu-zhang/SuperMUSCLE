@@ -138,7 +138,6 @@ Run `supermuscle --help` for the complete CLI summary.
 - [Validation](docs/VALIDATION.md) — CLI checks, CPU/CUDA parity checks, and historical records.
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — CPU targets, memory limits, and input errors.
 - [Backend architecture](gpu/README.md) — integration patches and CUDA internals.
-- [Super5 development tools](tools/super5_quality/README.md) — guide-based refinement utilities.
 - [MUSCLE 5 manual](https://drive5.com/muscle5/manual) — upstream documentation.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines and [CHANGELOG.md](CHANGELOG.md) for release notes.
