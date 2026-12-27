@@ -86,7 +86,7 @@ jobs:
       - name: Build pure-CPU executable
         run: |
           if ! make -j"$(sysctl -n hw.ncpu)" CPU_ONLY=1 PORTABLE=1 >build.log 2>&1; then
-            tail -n 15 build.log | while IFS= read -r line; do echo "::error::$line"; done
+            (grep -A 15 "Undefined symbols" build.log || tail -n 15 build.log) | head -n 15 | while IFS= read -r line; do echo "::error::$line"; done
             cat build.log
             exit 1
           fi
