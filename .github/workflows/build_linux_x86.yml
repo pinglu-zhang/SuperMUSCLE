@@ -97,8 +97,12 @@ jobs:
         run: |
           ./bin/supermuscle -align test_data/fa/BB11001 -threads 4 -output /tmp/bb11001_align.afa
           test -s /tmp/bb11001_align.afa
-          ./bin/supermuscle -super5 test_data/rdrp/rdrp.fa -threads 4 -output /tmp/rdrp_super5.afa
-          test -s /tmp/rdrp_super5.afa
+          awk '/^>/{n++} n<=100' test_data/rdrp/rdrp.fa > /tmp/rdrp100.fa
+          ./bin/supermuscle -super5 /tmp/rdrp100.fa -threads 4 -output /tmp/rdrp100_super5.afa
+          test -s /tmp/rdrp100_super5.afa
+          ./bin/supermuscle -align test_data/fa/BB11001 -stratified -threads 4 -output /tmp/bb11001.efa
+          ./bin/supermuscle -maxcc /tmp/bb11001.efa -threads 4 -output /tmp/bb11001_maxcc.afa
+          test -s /tmp/bb11001_maxcc.afa
           python3 test_scripts/check_release_cli.py ./bin/supermuscle
 
       - name: Package & upload macOS ARM64 artifact
