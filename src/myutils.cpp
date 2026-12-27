@@ -562,7 +562,7 @@ byte *ReadAllStdioFile64(FILE *f, uint64 &FileSize)
 
 byte *ReadAllStdioFile32(const std::string &FileName, uint32 &FileSize)
 	{
-#if	WIN32
+#ifdef _WIN32
 	FILE *f = OpenStdioFile(FileName);
 	FileSize = GetStdioFileSize32(f);
 	CloseStdioFile(f);
@@ -1680,7 +1680,7 @@ void LogElapsedTimeAndRAM()
 	Log("Finished %s", s); // there is a newline in s
 	Log("Elapsed time %s\n", SecsToHHMMSS((unsigned) Secs));
 	Log("Max memory %s\n", MemBytesToStr(g_PeakMemUseBytes));
-#if	WIN32 && DEBUG
+#if defined(_WIN32) && defined(DEBUG)
 // Skip exit(), which can be very slow in DEBUG build
 // VERY DANGEROUS practice, because it skips global destructors.
 // But if you know the rules, you can break 'em, right?

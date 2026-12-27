@@ -148,7 +148,7 @@ $(TARGET): $(CPU_OBJECTS) $(OBJ)/build-mode.txt
 	$(if $(COMPAT_SYMLINK),ln -sf "$(notdir $@)" "$(COMPAT_SYMLINK)")
 
 $(CPU_OBJECTS): $(OBJ)/build-mode.txt
-$(HOST_CPU)/myutils.o: private CPPFLAGS := -I$(OBJ) $(CPPFLAGS)
+$(HOST_CPU)/myutils.o: CPPFLAGS := -I$(OBJ) $(CPPFLAGS)
 $(HOST_CPU)/myutils.o: $(SRC_DIR)/myutils.cpp $(OBJ)/gitver.txt | $(HOST_CPU)
 	$(COMPILE.cpp) -MMD -MP "$<" -o "$@"
 
@@ -177,11 +177,11 @@ $(INTEGRATION)/myopts.h: $(GPU_DIR)/integration/myopts.h | $(INTEGRATION)
 
 $(HOST_OBJECTS) $(CLI_OBJECTS) $(GPU_HOST_OBJECTS): $(OBJ)/build-mode.txt
 # Reuse the stock option parser with its extra option list in the build tree.
-$(HOST)/myutils.o: private CPPFLAGS := -I$(OBJ) -I$(ROOT_DIR) $(CPPFLAGS)
+$(HOST)/myutils.o: CPPFLAGS := -I$(OBJ) -I$(ROOT_DIR) $(CPPFLAGS)
 $(HOST)/myutils.o: $(INTEGRATION)/myutils.cpp $(INTEGRATION)/myopts.h $(OBJ)/gitver.txt | $(HOST)
 	$(COMPILE.cpp) -MMD -MP "$<" -o "$@"
 
-$(HOST)/main.o: private CPPFLAGS += -DMyCmdLine=ParseBackendOptions -DCheckUsedOpts=FinishBackendOptions
+$(HOST)/main.o: CPPFLAGS += -DMyCmdLine=ParseBackendOptions -DCheckUsedOpts=FinishBackendOptions
 $(HOST)/main.o $(HOST)/align.o $(HOST)/super5.o: $(GPU_DIR)/Makefile
 $(PATCHED): $(HOST)/%.o: $(INTEGRATION)/%.cpp | $(HOST)
 	$(COMPILE.cpp) -MMD -MP "$<" -o "$@"
@@ -201,7 +201,7 @@ $(GPU_KERNEL_OBJECTS): $(OBJ)/cuda-archs.txt
 $(OBJ)/cuda-archs.txt: FORCE | $(OBJ)
 	@printf '%s\n' "$(BUILD_SMS)" > "$@.tmp"
 	@if cmp -s "$@.tmp" "$@"; then rm -f "$@.tmp"; else mv -f "$@.tmp" "$@"; fi
-$(DEVICE)/%.o: private CPPFLAGS += -I$(CUDA_HOME)/include -DCUDA_API_PER_THREAD_DEFAULT_STREAM
+$(DEVICE)/%.o: CPPFLAGS += -I$(CUDA_HOME)/include -DCUDA_API_PER_THREAD_DEFAULT_STREAM
 $(DEVICE)/%.o: $(GPU_DIR)/%.cpp | $(DEVICE)
 	$(COMPILE.cpp) -MMD -MP "$<" -o "$@"
 $(DEVICE)/%.o: $(GPU_DIR)/%.cu | $(DEVICE)
