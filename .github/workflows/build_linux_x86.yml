@@ -76,7 +76,7 @@ jobs:
 
   macos-arm64:
     name: macOS ARM64 (Apple Silicon CPU)
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -85,7 +85,11 @@ jobs:
 
       - name: Build pure-CPU executable
         run: |
-          make -j"$(sysctl -n hw.ncpu)" CPU_ONLY=1 PORTABLE=1
+          if ! make -j"$(sysctl -n hw.ncpu)" CPU_ONLY=1 PORTABLE=1 >build.log 2>&1; then
+            tail -n 15 build.log | while IFS= read -r line; do echo "::error::$line"; done
+            cat build.log
+            exit 1
+          fi
           ./bin/supermuscle --version
           file ./bin/supermuscle
 
@@ -129,7 +133,11 @@ jobs:
 
       - name: Build standalone Windows CPU executable
         run: |
-          make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1
+          if ! make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1 >build.log 2>&1; then
+            tail -n 15 build.log | while IFS= read -r line; do echo "::error::$line"; done
+            cat build.log
+            exit 1
+          fi
           ./bin/supermuscle.exe --version
 
       - name: Smoke test & CLI validation

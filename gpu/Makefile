@@ -124,7 +124,7 @@ else
 endif
 
 ifdef IS_WINDOWS
-  WIN_STATIC_LDFLAGS ?= -static
+  WIN_STATIC_LDFLAGS ?= -static-libgcc -static-libstdc++ -Wl,-Bstatic -lgomp -lpthread -Wl,-Bdynamic
   LDLIBS_CPU ?= $(OMP_LDFLAGS) $(WIN_STATIC_LDFLAGS) -lpsapi -pthread
 else ifdef IS_MACOS
   LDLIBS_CPU ?= $(OMP_LDFLAGS) -ldl -pthread
