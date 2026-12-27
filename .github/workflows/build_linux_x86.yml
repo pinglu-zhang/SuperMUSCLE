@@ -2,7 +2,7 @@ name: build_linux_x86
 
 on:
   push:
-    branches: [main, cross-platform]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:

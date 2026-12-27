@@ -44,10 +44,10 @@ singularity exec --nv docker://pingluzhang/supermuscle:1.0.0-cuda \
 
 | Component | Requirement |
 | :--- | :--- |
-| **Operating System** | Linux x86_64 |
-| **CPU** | x86_64 with `AVX2` and `FMA` (Intel Haswell 2013+ / AMD Excavator 2015+) |
-| **Host Build Tools** | `g++` (GCC 9.4+ for host CPU builds, GCC 11+ for `PORTABLE=1`), `make`, GNU `ld`, GNU `patch`, `sed` |
-| **CUDA Toolkit** *(optional)* | CUDA Toolkit 12.x (`nvcc` + `libcudart_static.a`) for unified CPU+GPU builds |
+| **Operating System** | Linux x86_64 (CPU & CUDA), macOS Apple Silicon / Intel (CPU), or Windows x86_64 (CPU via MSYS2 UCRT64; GPU via WSL2 / Docker Desktop) |
+| **CPU** | x86_64 (`AVX2` + `FMA` for SIMD acceleration) or Apple Silicon ARM64 (automatic scalar fallback) |
+| **Host Build Tools** | Linux: `g++` (GCC 9.4+; GCC 11+ for `PORTABLE=1`), `make`, GNU `ld`, GNU `patch`, `sed`<br>macOS: Xcode Command Line Tools + Homebrew `libomp`<br>Windows: MSYS2 UCRT64 (`mingw-w64-ucrt-x86_64-gcc`, `mingw-w64-ucrt-x86_64-libgomp`, `make`, `sed`, `patch`) |
+| **CUDA Toolkit** *(optional, Linux)* | CUDA Toolkit 12.x (`nvcc` + `libcudart_static.a`) for unified CPU+GPU builds |
 | **NVIDIA Driver** *(runtime, optional)* | Required for CUDA execution; the unified build links `libcudart` statically |
 
 ```bash
@@ -73,6 +73,28 @@ make -j"$(nproc)" PORTABLE=1 CUDA_ARCHS="70 75 80 86 89 90 100 120"
 ```
 
 See [gpu/README.md](../gpu/README.md) for all Makefile variables.
+
+### macOS (Apple Silicon & Intel — CPU)
+
+macOS builds default automatically to `CPU_ONLY=1` and detect Homebrew `libomp` (supporting macOS's built-in GNU Make 3.81):
+
+```bash
+brew install libomp
+make -j"$(sysctl -n hw.ncpu)" CPU_ONLY=1 PORTABLE=1
+make install PREFIX="$HOME/.local"
+```
+
+### Windows (x86_64 — Native CPU & WSL2/Docker GPU)
+
+In an **MSYS2 UCRT64** shell, `make` produces a standalone static `bin/supermuscle.exe` with no external MinGW DLL dependencies:
+
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-libgomp make sed patch
+make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1
+./bin/supermuscle.exe --version
+```
+
+Copy `bin/supermuscle.exe` into any directory on your Windows `PATH` (or point `SUPERPHYLO_SUPERMUSCLE` to it). For NVIDIA GPU acceleration on Windows, use **Docker Desktop (`--gpus all`)** or install the Linux Conda build inside **WSL2**.
 
 ### Installing to `PATH`
 

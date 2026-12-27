@@ -63,26 +63,34 @@ singularity exec --nv docker://pingluzhang/supermuscle:1.0.0-cuda \
   supermuscle -super5 sequences.fa -t 16 -gpu -o sequences.afa
 ```
 
-### 2. Build from Source (Linux x86_64)
+### 2. Build from Source (Linux, macOS, and Windows)
 
-- **Toolchain**: GCC 9.4+ (GCC 11+ for `PORTABLE=1`), `GNU Make`, `GNU ld`, `GNU patch`, `sed`.
-- **CPU target**: Default builds target the host compiler architecture; `PORTABLE=1` targets `x86-64-v3` (AVX2 and FMA).
-- **CUDA** *(optional, for unified CPU+GPU builds)*: CUDA Toolkit 12.x (`nvcc` and `libcudart_static`).
+- **Linux x86_64 (CPU & optional CUDA)**: GCC 9.4+ (GCC 11+ for `PORTABLE=1`), `GNU Make`, `GNU ld`, `GNU patch`, `sed`, and optional CUDA Toolkit 12.x (`nvcc` + `libcudart_static`).
+- **macOS (Apple Silicon ARM64 & Intel — CPU)**: Xcode Command Line Tools + Homebrew `libomp` (`brew install libomp`).
+- **Windows (x86_64 — CPU)**: MSYS2 UCRT64 (`mingw-w64-ucrt-x86_64-gcc`, `mingw-w64-ucrt-x86_64-libgomp`, `make`, `sed`, `patch`). For NVIDIA GPU acceleration on Windows, use **Docker Desktop (`--gpus all`)** or **WSL2 + Conda**.
 
 ```bash
 git clone https://github.com/pinglu-zhang/SuperMUSCLE.git muscle
 cd muscle
 
-# Unified CPU + GPU executable (auto-detects local GPU arch via nvidia-smi)
+# Linux: unified CPU + GPU executable (auto-detects local GPU arch via nvidia-smi)
 make -j16 CUDA_HOME=/usr/local/cuda
 
-# Portable x86-64-v3 CPU and CUDA architectures supported by the installed nvcc
+# Linux: portable x86-64-v3 CPU + CUDA architectures supported by installed nvcc
 make -j16 PORTABLE=1
 
-# Pure CPU build without the CUDA Toolkit
+# Linux: pure CPU build without the CUDA Toolkit
 make -j16 CPU_ONLY=1
 
-# Install the built bin/supermuscle binary
+# macOS (Apple Silicon or Intel, CPU only)
+brew install libomp
+make -j"$(sysctl -n hw.ncpu)" CPU_ONLY=1 PORTABLE=1
+
+# Windows (inside an MSYS2 UCRT64 shell — builds standalone static bin/supermuscle.exe)
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-libgomp make sed patch
+make -j"$(nproc)" CPU_ONLY=1 PORTABLE=1
+
+# Install the built binary on Linux/macOS
 make install PREFIX="$HOME/.local"
 ```
 
