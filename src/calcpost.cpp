@@ -175,6 +175,14 @@ float ClusteringHmmScratch::Compute(const byte *X, uint LX, const byte *Y, uint 
 	else if (Path) Path->clear();
 	return EA;
 	}
+#else
+ClusteringHmmScratch::~ClusteringHmmScratch() {}
+
+void ClusteringHmmScratch::Trim() {}
+
+float ClusteringHmmScratch::Compute(const byte *, uint, const byte *, uint, bool,
+  float, string *, MySparseMx *, AlnSpanStats *, bool)
+	{ return RetryScore; }
 #endif
 
 float *CalcPost(const string &LabelX, const string &LabelY, bool guarded)
