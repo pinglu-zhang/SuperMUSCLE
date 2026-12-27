@@ -1094,23 +1094,14 @@ double GetMemUseBytes()
 	}
 
 #elif defined(__MACH__)
-#include <memory.h>
+#include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/sysctl.h>
-#include <sys/socket.h>
-#include <sys/gmon.h>
-#include <mach/vm_param.h>
-#include <netinet/in.h>
-#include <netinet/icmp6.h>
-#include <sys/vmmeter.h>
-#include <sys/proc.h>
-// #include <mach/task_info.h>
 #include <mach/task.h>
 #include <mach/mach_init.h>
-#include <mach/vm_statistics.h>
 
 #define DEFAULT_MEM_USE	0.0
 

@@ -10,10 +10,17 @@ else
 DEFAULT_CUDA_HOME := /usr/local/cuda
 endif
 
+UNAME_S := $(shell uname -s 2>/dev/null || echo Linux)
+UNAME_M := $(shell uname -m 2>/dev/null || echo x86_64)
+IS_MACOS := $(if $(filter Darwin,$(UNAME_S)),1,)
+IS_WINDOWS := $(if $(or $(filter Windows_NT,$(OS)),$(findstring MINGW,$(UNAME_S)),$(findstring MSYS,$(UNAME_S)),$(findstring CYGWIN,$(UNAME_S))),1,)
+IS_X86_64 := $(if $(filter x86_64 amd64 AMD64,$(UNAME_M)),1,)
+EXEEXT := $(if $(IS_WINDOWS),.exe,)
+
 CUDA_HOME ?= $(DEFAULT_CUDA_HOME)
 NVCC ?= $(CUDA_HOME)/bin/nvcc
 PORTABLE ?= 0
-CPU_ONLY ?= 0
+CPU_ONLY ?= $(if $(or $(IS_MACOS),$(IS_WINDOWS)),1,0)
 GIT ?= git
 INSTALL ?= install
 INSTALL_COMPAT_SYMLINK ?= 0
@@ -22,7 +29,7 @@ BINDIR ?= $(PREFIX)/bin
 
 ifeq ($(origin BUILD),undefined)
 BUILD := $(ROOT_DIR)/obj/supermuscle
-TARGET ?= $(ROOT_DIR)/bin/supermuscle
+TARGET ?= $(ROOT_DIR)/bin/supermuscle$(EXEEXT)
 endif
 OBJ := $(abspath $(BUILD))
 HOST := $(OBJ)/host
@@ -30,8 +37,8 @@ HOST_CPU := $(OBJ)/host_cpu
 CLI := $(OBJ)/cli
 DEVICE := $(OBJ)/gpu
 INTEGRATION := $(OBJ)/integration
-TARGET ?= $(OBJ)/supermuscle
-ifeq ($(notdir $(TARGET)),supermuscle)
+TARGET ?= $(OBJ)/supermuscle$(EXEEXT)
+ifeq ($(and $(if $(IS_WINDOWS),,1),$(filter supermuscle,$(notdir $(TARGET)))),supermuscle)
 COMPAT_SYMLINK := $(dir $(TARGET))muscle
 endif
 
@@ -82,11 +89,50 @@ GPU_OBJECTS := $(GPU_HOST_OBJECTS) $(GPU_KERNEL_OBJECTS)
 PATCHED := $(addprefix $(HOST)/,mpcflat.o getpostpairsalignedflat.o uclust.o buildpostflat.o usorter.o eacluster.o eadistmx.o alnmsasflat.o pprog2.o alnalnsflat.o transaln.o super5.o refineflat.o super4.o derep.o upgma5.o align.o usage.o)
 
 ifeq ($(PORTABLE),1)
-ARCH_FLAGS ?= -march=x86-64-v3
+  ifdef IS_X86_64
+    ARCH_FLAGS ?= -march=x86-64-v3
+  else
+    ARCH_FLAGS ?=
+  endif
+else ifdef IS_MACOS
+  ifdef IS_X86_64
+    ARCH_FLAGS ?= -march=native
+  else
+    ARCH_FLAGS ?=
+  endif
 else
-ARCH_FLAGS ?= -march=native
+  ARCH_FLAGS ?= -march=native
 endif
-CXXFLAGS += -std=c++14 -O3 -g -ffast-math $(ARCH_FLAGS) -DNDEBUG -fopenmp
+
+ifdef IS_MACOS
+  ifeq ($(shell echo 'int main(){return 0;}' | $(CXX) -x c++ -fopenmp - -o /dev/null 2>/dev/null && echo ok),ok)
+    OMP_FLAGS ?= -fopenmp
+    OMP_LDFLAGS ?=
+  else ifneq ($(wildcard /opt/homebrew/opt/libomp/include/omp.h),)
+    OMP_FLAGS ?= -Xpreprocessor -fopenmp -I/opt/homebrew/opt/libomp/include
+    OMP_LDFLAGS ?= -L/opt/homebrew/opt/libomp/lib -lomp
+  else ifneq ($(wildcard /usr/local/opt/libomp/include/omp.h),)
+    OMP_FLAGS ?= -Xpreprocessor -fopenmp -I/usr/local/opt/libomp/include
+    OMP_LDFLAGS ?= -L/usr/local/opt/libomp/lib -lomp
+  else
+    OMP_FLAGS ?= -fopenmp
+    OMP_LDFLAGS ?=
+  endif
+else
+  OMP_FLAGS ?= -fopenmp
+  OMP_LDFLAGS ?=
+endif
+
+ifdef IS_WINDOWS
+  WIN_STATIC_LDFLAGS ?= -static
+  LDLIBS_CPU ?= $(OMP_LDFLAGS) $(WIN_STATIC_LDFLAGS) -lpsapi -pthread
+else ifdef IS_MACOS
+  LDLIBS_CPU ?= $(OMP_LDFLAGS) -ldl -pthread
+else
+  LDLIBS_CPU ?= $(OMP_LDFLAGS) -ldl -lrt -pthread
+endif
+
+CXXFLAGS += -std=c++14 -O3 -g -ffast-math $(ARCH_FLAGS) -DNDEBUG $(OMP_FLAGS)
 NVFLAGS := -O3 -lineinfo -std=c++14 -I$(GPU_DIR) -diag-suppress 186,815 $(foreach sm,$(BUILD_SMS),-gencode arch=compute_$(sm),code=sm_$(sm)) -gencode arch=compute_$(PTX_SM),code=compute_$(PTX_SM)
 
 .PHONY: all clean install help FORCE
@@ -98,7 +144,7 @@ CPPFLAGS += -I$(SRC_DIR)
 
 $(TARGET): $(CPU_OBJECTS) $(OBJ)/build-mode.txt
 	@mkdir -p "$(dir $@)"
-	$(CXX) $(CXXFLAGS) $(CPU_OBJECTS) -ldl -lrt -pthread -o $@
+	$(CXX) $(CXXFLAGS) $(CPU_OBJECTS) $(LDLIBS_CPU) -o $@
 	$(if $(COMPAT_SYMLINK),ln -sf "$(notdir $@)" "$(COMPAT_SYMLINK)")
 
 $(CPU_OBJECTS): $(OBJ)/build-mode.txt
@@ -186,7 +232,7 @@ endif
 	$(INSTALL) -d "$(DESTDIR)$(BINDIR)"
 	$(INSTALL) -m 0755 "$(TARGET)" "$(DESTDIR)$(BINDIR)/$(notdir $(TARGET))"
 ifeq ($(INSTALL_COMPAT_SYMLINK),1)
-	$(if $(COMPAT_SYMLINK),ln -sfnT "$(notdir $(TARGET))" "$(DESTDIR)$(BINDIR)/muscle")
+	$(if $(COMPAT_SYMLINK),rm -f "$(DESTDIR)$(BINDIR)/muscle" && ln -s "$(notdir $(TARGET))" "$(DESTDIR)$(BINDIR)/muscle")
 endif
 
 clean:
