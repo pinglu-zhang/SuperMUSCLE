@@ -238,10 +238,22 @@ endif
 clean:
 	rm -rf "$(OBJ)" "$(TARGET)" $(if $(COMPAT_SYMLINK),"$(COMPAT_SYMLINK)")
 
+.PHONY: test-gpu
+test-gpu: $(TARGET)
+	@command -v nvidia-smi >/dev/null 2>&1 || { echo "supermuscle: test-gpu requires an NVIDIA GPU (nvidia-smi not found)" >&2; exit 1; }
+	python3 "$(ROOT_DIR)/test_scripts/check_release_cli.py" "$(TARGET)"
+	MUSCLE_CUDA_FORCE_BUILDPOST=1 python3 "$(ROOT_DIR)/test_scripts/check_cuda_protein.py" \
+		"$(TARGET)" "$(TARGET)" align "$(ROOT_DIR)/test_data/fa/BB11005" --threads 4 --require-device-work
+	"$(TARGET)" -super5 "$(ROOT_DIR)/examples/demo.fa" -gpu -t 4 -o "$(OBJ)/demo_gpu.afa"
+	@test -s "$(OBJ)/demo_gpu.afa"
+	@rm -f "$(OBJ)/demo_gpu.afa"
+	@echo "SuperMUSCLE GPU validation passed."
+
 help:
 	@echo "SuperMUSCLE build targets:"
 	@echo "  all       Build $(TARGET) (default: unified CPU + CUDA executable$(if $(COMPAT_SYMLINK), + $(COMPAT_SYMLINK) symlink))"
 	@echo "  install   Install executable to \$$(DESTDIR)\$$(BINDIR) (PREFIX=$(PREFIX))"
+	@echo "  test-gpu  Run CLI, CPU/CUDA byte-parity, and -gpu smoke checks on an NVIDIA GPU host"
 	@echo "  clean     Remove build directory ($(OBJ)) and $(TARGET)"
 	@echo "  help      Show this help message"
 	@echo ""

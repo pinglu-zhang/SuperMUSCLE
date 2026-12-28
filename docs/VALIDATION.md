@@ -4,9 +4,9 @@
 
 | Component | Release baseline | Scope |
 | --- | --- | --- |
-| `supermuscle` | SuperMUSCLE 1.0.0, based on MUSCLE 5.3 | Linux x86-64, GCC and OpenMP. The local `muscle` symlink is optional at install time. |
-| CPU | `CPU_ONLY=1` | No CUDA Toolkit required. `PORTABLE=1` requires an x86-64-v3 CPU and a compiler supporting that target. |
-| CUDA | Unified build with `-gpu` | The installed compiler determines available architectures. Small workloads can select CPU. |
+| `supermuscle` | SuperMUSCLE 1.0.0, based on MUSCLE 5.3 | Linux x86-64 (unified CPU + CUDA 12, `glibc >= 2.17`), macOS ARM64 (CPU), Windows x86-64 (static CPU). The local `muscle` symlink is optional at install time. |
+| CPU | Default execution (`CPU_ONLY=1` or unified build without `-gpu`) | No CUDA Toolkit or driver required. `PORTABLE=1` targets `x86-64-v3` on x86-64. |
+| CUDA | Unified build with `-gpu` | Statically links `libcudart_static`; probes kernel compatibility at runtime and automatically falls back to CPU if no compatible GPU/driver is available. |
 
 ## Release checks
 
@@ -18,9 +18,16 @@ python3 test_scripts/check_release_cli.py obj/cpu/supermuscle
 python3 test_scripts/check_super5_insertion_columns.py obj/cpu/supermuscle
 ```
 
-The [CLI checks](../test_scripts/check_release_cli.py) cover help, version, error handling, stdout, path conflicts, EFA extraction, and HTML and Jalview confidence output.
+The [CLI checks](../test_scripts/check_release_cli.py) cover help, version, error handling, `-gpu` CPU fallback, stdout, path conflicts, EFA extraction, and HTML and Jalview confidence output. GitHub Actions CI also runs a `cuda-compile` job that compiles the unified CUDA 12 executable, verifies zero dynamic `libcudart`/`libcuda` dependencies, and runs `check_release_cli.py` on it.
 
-On a host with the CUDA Toolkit and a compatible NVIDIA GPU, compare the same input across both builds:
+On a host with the CUDA Toolkit and a compatible NVIDIA GPU, run the built-in GPU validation target:
+
+```bash
+make -j8 PORTABLE=1
+make test-gpu PORTABLE=1
+```
+
+Or compare separate CPU and CUDA builds explicitly:
 
 ```bash
 make -j4 PORTABLE=1 BUILD=obj/cuda

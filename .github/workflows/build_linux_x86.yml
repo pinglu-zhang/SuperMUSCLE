@@ -74,6 +74,52 @@ jobs:
           name: supermuscle-linux-x86_64-cpu
           path: bin/supermuscle
 
+  cuda-compile:
+    name: Linux x86_64 (Unified CUDA 12 Compile + Fallback Check)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup micromamba with CUDA 12.8 static toolkit & GCC 12
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: cuda-build
+          create-args: >-
+            -c conda-forge
+            sysroot_linux-64=2.17.*
+            gxx_linux-64=12.*
+            cuda-nvcc=12.8.*
+            cuda-cudart-dev=12.8.*
+            cuda-cudart-static=12.8.*
+            cuda-cccl_linux-64=12.8.*
+            _openmp_mutex
+            make
+            patch
+            python=3.11
+
+      - name: Build unified CPU + CUDA executable and verify static linkage & CPU fallback
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          CUDA_TGT="$CONDA_PREFIX/targets/x86_64-linux"
+          test -f "$CUDA_TGT/lib/libcudart_static.a"
+          export CUDAHOSTCXX="$CXX"
+          export CPPFLAGS="${CPPFLAGS//-O2/}"
+          export CXXFLAGS="-std=c++14 -O3 -g -ffast-math -march=x86-64-v3 -DNDEBUG -fopenmp"
+          make -j"$(nproc)" PORTABLE=1 \
+            CXX="$CXX" \
+            CUDA_HOME="$CUDA_TGT" \
+            NVCC="$CONDA_PREFIX/bin/nvcc" \
+            CUDA_ARCHS="80"
+          ldd ./bin/supermuscle
+          if ldd ./bin/supermuscle | grep -qiE 'libcudart|libcuda'; then
+            echo "ERROR: dynamic CUDA library linked in bin/supermuscle" >&2
+            exit 1
+          fi
+          ./bin/supermuscle --version
+          ./bin/supermuscle -h | grep -E -- "-gpu\b"
+          python3 test_scripts/check_release_cli.py ./bin/supermuscle
+
   macos-arm64:
     name: macOS ARM64 (Apple Silicon CPU)
     runs-on: macos-15
