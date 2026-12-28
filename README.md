@@ -63,25 +63,14 @@ singularity exec --nv docker://pingluzhang/supermuscle:1.0.0 \
   supermuscle -super5 sequences.fa -t 16 -gpu -o sequences.afa
 ```
 
-### 2. Run a Minimal Example (No External Files Needed)
+### 2. Run a Minimal Example
 
-Right after installing via Conda (or adding `bin/` to `PATH`), copy and run this self-contained 6-sequence example (< 1 second):
+A tiny 6-sequence protein FASTA is bundled at [`examples/demo.fa`](examples/demo.fa) (< 1 second):
 
 ```bash
-cat << 'EOF' > demo.fa
->Taxon_A1
-MKTLLVAVLLALVSAQPKLVGGHQARTGTPDSKIVYFDVE
->Taxon_A2
-MKTLLVAVLLALVSAPKLIGGHQARTGTPDSKIVYFDVE
->Taxon_B1
-MKTFLIAVLLLVSAQPKLVGGHKARTGNPESKIVYYDVE
->Taxon_B2
-MKTFLIAVLLLVSAQPKLVGGHRARTGNPESKIVYYDIE
->Taxon_C1
-MKTVLVVVLALVSAQPKLAGGHEVRAGTPDSRIVYFDIE
->Taxon_C2
-MKTVLVVVLALVSAQPKLAGGHQVRAGTPDSRIVYFDIE
-EOF
+# If you installed via Conda/Docker without cloning the repo, download the example file first:
+curl -fsSLO https://raw.githubusercontent.com/pinglu-zhang/SuperMUSCLE/main/examples/demo.fa
+# (If running inside a cloned repo, pass examples/demo.fa directly.)
 
 supermuscle -align demo.fa -t 4 -o demo_aligned.afa
 # Optional CUDA GPU acceleration (falls back to CPU if no compatible GPU is available):
