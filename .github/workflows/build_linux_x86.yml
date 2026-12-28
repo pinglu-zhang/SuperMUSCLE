@@ -111,7 +111,9 @@ jobs:
             CXX="$CXX" \
             CUDA_HOME="$CUDA_TGT" \
             NVCC="$CONDA_PREFIX/bin/nvcc" \
-            CUDA_ARCHS="80" >build_cuda.log 2>&1; then
+            CUDA_ARCHS="80" \
+            BUILD="$PWD/obj/supermuscle" \
+            TARGET="$PWD/bin/supermuscle" >build_cuda.log 2>&1; then
             tail -n 20 build_cuda.log | while IFS= read -r line; do echo "::error::[build] $line"; done
             cat build_cuda.log
             exit 1
