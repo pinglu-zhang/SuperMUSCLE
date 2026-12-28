@@ -118,6 +118,7 @@ void SetCudaDeviceId(int deviceId);
 void EnsureCudaDeviceSelected();
 void NoteCudaContextActive();
 bool CudaContextActive();
+cudaError_t CudaProbeKernelCompatibility();
 bool HasCudaContextWarmup();
 bool PollCudaContextWarmupOk();
 void WaitCudaContextWarmup();

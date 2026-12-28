@@ -9,8 +9,8 @@
 -	"    Not enabled in this CPU_ONLY build (rebuild with CUDA Toolkit to enable -gpu).\n"
 +	"SuperMUSCLE - Optional CUDA GPU acceleration (-align and -super5):\n"
 +	"    -gpu\n"
-+	"        Enable CUDA GPU acceleration matching the reference CPU path (default: CPU only).\n"
++	"        Enable CUDA GPU acceleration (default: CPU only; falls back to CPU if no compatible GPU is available).\n"
 +	"    -gpu_device N\n"
-+	"        Select CUDA device index N (default 0).\n"
++	"        Select CUDA device index N (default 0; requires -gpu).\n"
  	, f);
  	}

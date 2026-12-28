@@ -150,6 +150,8 @@ FLAG_OPT(missingtestfileok)
 FLAG_OPT(bysequence)
 FLAG_OPT(reseek)
 FLAG_OPT(mega)
+FLAG_OPT(gpu)
+UNS_OPT(gpu_device)
 
 #undef FLAG_OPT
 #undef UNS_OPT

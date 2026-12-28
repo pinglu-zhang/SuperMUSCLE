@@ -17,6 +17,17 @@ int main(int argc, char **argv)
 		}
 
 	MyCmdLine(argc, argv);
+#ifndef MUSCLE_CUDA_UNIFIED
+	if (optset_gpu_device && !opt_gpu)
+		Die("-gpu_device requires -gpu. Device selection alone does not enable CUDA.");
+	if (opt_gpu)
+		{
+		optused_gpu = true;
+		if (optset_gpu_device)
+			optused_gpu_device = true;
+		ProgressLog("Backend requested=CUDA selected=CPU (CUDA is not enabled in this CPU-only build)\n");
+		}
+#endif
 
 	uint CmdCount = 0;
 #define C(x)	if (optset_##x) ++CmdCount;

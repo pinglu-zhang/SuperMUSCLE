@@ -982,3 +982,20 @@ void launchPack(DeviceBatch b,int jobs,unsigned capacity)
     pack<<<jobs,256>>>(b,capacity);
 }
 }
+
+namespace {
+__global__ void muscleProbeKernel() {}
+}
+
+cudaError_t CudaProbeKernelCompatibility()
+{
+    cudaFuncAttributes attr{};
+    const cudaError_t attrSt = cudaFuncGetAttributes(&attr, muscleProbeKernel);
+    if (attrSt != cudaSuccess)
+        return attrSt;
+    muscleProbeKernel<<<1, 1>>>();
+    const cudaError_t launchSt = cudaGetLastError();
+    if (launchSt != cudaSuccess)
+        return launchSt;
+    return cudaDeviceSynchronize();
+}

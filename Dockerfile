@@ -1,15 +1,14 @@
-# SuperMUSCLE Docker image (Linux x86_64)
+# Unified SuperMUSCLE Docker image (Linux x86_64: CPU by default, -gpu enables CUDA 12)
 #
-# Pure-CPU portable build (default):
+# Unified CPU + CUDA build (default; runs on both CPU-only and NVIDIA GPU hosts):
 #   docker build -t supermuscle:latest .
 #
-# Unified CPU + CUDA build:
-#   docker build --build-arg BASE_IMAGE=nvidia/cuda:12.6.3-devel-ubuntu22.04 \
-#                --build-arg RUNTIME_IMAGE=ubuntu:22.04 \
-#                --build-arg BUILD_ARGS="PORTABLE=1" \
-#                -t supermuscle:cuda .
+# Pure-CPU build without CUDA Toolkit:
+#   docker build --build-arg BASE_IMAGE=ubuntu:22.04 \
+#                --build-arg BUILD_ARGS="CPU_ONLY=1 PORTABLE=1" \
+#                -t supermuscle:cpu .
 
-ARG BASE_IMAGE=ubuntu:22.04
+ARG BASE_IMAGE=nvidia/cuda:12.8.1-devel-ubuntu22.04
 ARG RUNTIME_IMAGE=ubuntu:22.04
 
 FROM ${BASE_IMAGE} AS builder
@@ -25,12 +24,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /src
 COPY . .
 
-ARG BUILD_ARGS="CPU_ONLY=1 PORTABLE=1"
+ARG BUILD_ARGS="PORTABLE=1"
 RUN make -j"$(nproc)" ${BUILD_ARGS} && make install PREFIX=/usr/local
 
 FROM ${RUNTIME_IMAGE}
 
-ENV DEBIAN_FRONTEND=noninteractive
+ENV DEBIAN_FRONTEND=noninteractive \
+    NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libgomp1 \
         libstdc++6 \

@@ -47,31 +47,6 @@ std::unordered_set<std::string> &warnedFallbackStages()
     return stages;
 }
 
-void startCudaContextWarmup()
-{
-    if (!opt(gpu) || contextWarmup().valid())
-        return;
-    const int devId = g_CudaDeviceId;
-    try {
-        contextWarmup() = std::async(std::launch::async, [devId] {
-            int devCount = 0;
-            const auto cntStatus = cudaGetDeviceCount(&devCount);
-            if (cntStatus != cudaSuccess)
-                return cntStatus;
-            if (devId < 0 || devId >= devCount)
-                return cudaErrorInvalidDevice;
-            g_CudaDeviceValidated.store(true, std::memory_order_relaxed);
-            const auto status = cudaSetDevice(devId);
-            if (status != cudaSuccess)
-                return status;
-            selectedCudaDevice = devId;
-            g_CudaContextStarted.store(true, std::memory_order_relaxed);
-            return cudaSuccess;
-        }).share();
-    } catch (const std::system_error &) {
-    }
-}
-
 } // namespace
 
 double CudaClockSeconds()
@@ -234,6 +209,7 @@ bool CudaDeviceEligible()
 
 bool ConfigureCudaBackend(int deviceId, bool explicitDevice)
 {
+    (void) explicitDevice;
     SetCudaDeviceId(deviceId);
     if (!opt(gpu) || (!optset_align && !optset_super5)) {
         g_CudaDeviceEligible = false;
@@ -243,18 +219,38 @@ bool ConfigureCudaBackend(int deviceId, bool explicitDevice)
     int devCount = 0;
     const cudaError_t st = cudaGetDeviceCount(&devCount);
     if (st != cudaSuccess) {
-        if (explicitDevice)
-            Die("CUDA device query failed: %s", cudaGetErrorString(st));
+        cudaGetLastError();
         ReportCudaFallback("device initialization", cudaGetErrorString(st));
+        g_CudaDeviceEligible = false;
         return false;
     }
     if (deviceId < 0 || deviceId >= devCount) {
-        if (explicitDevice)
-            Die("Invalid -gpu_device %d (available CUDA devices: %d)", deviceId, devCount);
-        ReportCudaFallback("device initialization", "no CUDA devices available");
+        char buf[128];
+        if (devCount <= 0)
+            std::snprintf(buf, sizeof(buf), "no CUDA devices available");
+        else
+            std::snprintf(buf, sizeof(buf), "invalid -gpu_device %d (available CUDA devices: %d)", deviceId, devCount);
+        ReportCudaFallback("device initialization", buf);
+        g_CudaDeviceEligible = false;
+        return false;
+    }
+    const cudaError_t setSt = cudaSetDevice(deviceId);
+    if (setSt != cudaSuccess) {
+        cudaGetLastError();
+        ReportCudaFallback("device selection", cudaGetErrorString(setSt));
+        g_CudaDeviceEligible = false;
+        return false;
+    }
+    const cudaError_t probeSt = CudaProbeKernelCompatibility();
+    if (probeSt != cudaSuccess) {
+        cudaGetLastError();
+        ReportCudaFallback("device compatibility", cudaGetErrorString(probeSt));
+        g_CudaDeviceEligible = false;
         return false;
     }
     g_CudaDeviceValidated.store(true, std::memory_order_relaxed);
+    selectedCudaDevice = deviceId;
+    g_CudaContextStarted.store(true, std::memory_order_relaxed);
     try {
         const auto &prop = GetCudaDeviceProfile().hardware;
         const double gib = double(prop.totalGlobalMem) / double(1ULL << 30);
@@ -262,11 +258,10 @@ bool ConfigureCudaBackend(int deviceId, bool explicitDevice)
     } catch (const std::runtime_error &e) {
         cudaGetLastError();
         ReportCudaFallback("device properties", e.what());
+        g_CudaDeviceEligible = false;
         return false;
     }
     g_CudaDeviceEligible = true;
-    // Dereplication and pair enumeration can overlap primary context creation.
-    startCudaContextWarmup();
     return true;
 }
 

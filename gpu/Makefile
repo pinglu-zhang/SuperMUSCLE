@@ -181,7 +181,7 @@ $(HOST)/myutils.o: CPPFLAGS := -I$(OBJ) -I$(ROOT_DIR) $(CPPFLAGS)
 $(HOST)/myutils.o: $(INTEGRATION)/myutils.cpp $(INTEGRATION)/myopts.h $(OBJ)/gitver.txt | $(HOST)
 	$(COMPILE.cpp) -MMD -MP "$<" -o "$@"
 
-$(HOST)/main.o: CPPFLAGS += -DMyCmdLine=ParseBackendOptions -DCheckUsedOpts=FinishBackendOptions
+$(HOST)/main.o: CPPFLAGS += -DMUSCLE_CUDA_UNIFIED -DMyCmdLine=ParseBackendOptions -DCheckUsedOpts=FinishBackendOptions
 $(HOST)/main.o $(HOST)/align.o $(HOST)/super5.o: $(GPU_DIR)/Makefile
 $(PATCHED): $(HOST)/%.o: $(INTEGRATION)/%.cpp | $(HOST)
 	$(COMPILE.cpp) -MMD -MP "$<" -o "$@"

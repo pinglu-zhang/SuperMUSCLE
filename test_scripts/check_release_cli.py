@@ -53,6 +53,13 @@ def main():
             out = run("-super5", raw, "-t", "1", "-quiet", out_flag, "-")
             assert out.stdout.startswith(">") and not out.stderr, out
 
+        # -gpu without a visible GPU (or in a CPU_ONLY build) must fall back cleanly to CPU
+        env_nogpu = dict(**__import__("os").environ, CUDA_VISIBLE_DEVICES="")
+        fb = subprocess.run([binary, "-align", raw, "-gpu", "-threads", "1", "-output", "-"],
+                            cwd=root, env=env_nogpu, capture_output=True, text=True, timeout=60)
+        assert fb.returncode == 0 and fb.stdout.startswith(">"), (fb.returncode, fb.stderr)
+        assert "selected=CPU" in fb.stderr, fb.stderr
+
         gz_fa = root / "seqs.fa.gz"
         gz_fa.write_bytes(b"\x1f\x8b\x08\x00dummy")
         gz_err = run("-super5", gz_fa, "-o", "-", fail=True).stderr
