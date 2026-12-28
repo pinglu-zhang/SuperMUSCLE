@@ -63,7 +63,40 @@ singularity exec --nv docker://pingluzhang/supermuscle:1.0.0 \
   supermuscle -super5 sequences.fa -t 16 -gpu -o sequences.afa
 ```
 
-### 2. Build from Source (Linux, macOS, and Windows)
+### 2. Run a Minimal Example (No External Files Needed)
+
+Right after installing via Conda (or adding `bin/` to `PATH`), copy and run this self-contained 6-sequence example (< 1 second):
+
+```bash
+cat << 'EOF' > demo.fa
+>Taxon_A1
+MKTLLVAVLLALVSAQPKLVGGHQARTGTPDSKIVYFDVE
+>Taxon_A2
+MKTLLVAVLLALVSAPKLIGGHQARTGTPDSKIVYFDVE
+>Taxon_B1
+MKTFLIAVLLLVSAQPKLVGGHKARTGNPESKIVYYDVE
+>Taxon_B2
+MKTFLIAVLLLVSAQPKLVGGHRARTGNPESKIVYYDIE
+>Taxon_C1
+MKTVLVVVLALVSAQPKLAGGHEVRAGTPDSRIVYFDIE
+>Taxon_C2
+MKTVLVVVLALVSAQPKLAGGHQVRAGTPDSRIVYFDIE
+EOF
+
+supermuscle -align demo.fa -t 4 -o demo_aligned.afa
+# Optional CUDA GPU acceleration (falls back to CPU if no compatible GPU is available):
+# supermuscle -align demo.fa -t 4 -gpu -o demo_aligned.afa
+cat demo_aligned.afa
+```
+
+Using Docker instead of Conda:
+
+```bash
+docker run --rm -v "$PWD:/data" pingluzhang/supermuscle:1.0.0 \
+  -align /data/demo.fa -t 4 -o /data/demo_aligned.afa
+```
+
+### 3. Build from Source (Linux, macOS, and Windows)
 
 - **Linux x86_64 (CPU & optional CUDA)**: GCC 9.4+ (GCC 11+ for `PORTABLE=1`), `GNU Make`, `GNU ld`, `GNU patch`, `sed`, and optional CUDA Toolkit 12.x (`nvcc` + `libcudart_static`).
 - **macOS (Apple Silicon ARM64 & Intel — CPU)**: Xcode Command Line Tools + Homebrew `libomp` (`brew install libomp`).
@@ -96,7 +129,7 @@ make install PREFIX="$HOME/.local"
 
 The build creates a local `bin/muscle` compatibility symlink. A standalone `make install` installs `supermuscle` only (pass `INSTALL_COMPAT_SYMLINK=1` to also install a `muscle` symlink; an existing regular `muscle` binary is never overwritten). A multi-stage [`Dockerfile`](Dockerfile) is also provided for CPU and CUDA container builds.
 
-### 3. Verify the Build
+### 4. Verify the Build
 
 ```bash
 ./bin/supermuscle --version
@@ -107,7 +140,7 @@ The build creates a local `bin/muscle` compatibility symlink. A standalone `make
 
 See [docs/VALIDATION.md](docs/VALIDATION.md) for CLI regression checks and CPU/CUDA byte-level comparisons.
 
-### 4. Common Usage
+### 5. Common Usage
 
 Use `-align` for all-pairs alignment and `-super5` for larger sequence sets. Both detect the alphabet automatically; `-super5` also accepts explicit `-nt` or `-amino`. Inputs must be uncompressed FASTA with unique sequence IDs (for `.gz`/`.zst` inputs, Newick-unsafe IDs, or deduplication, run via [SuperPhylo](https://github.com/pinglu-zhang/SuperPhylo)).
 
