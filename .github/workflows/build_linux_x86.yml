@@ -106,19 +106,29 @@ jobs:
           export CUDAHOSTCXX="$CXX"
           export CPPFLAGS="${CPPFLAGS//-O2/}"
           export CXXFLAGS="-std=c++14 -O3 -g -ffast-math -march=x86-64-v3 -DNDEBUG -fopenmp"
-          make -j"$(nproc)" PORTABLE=1 \
+          export LD_LIBRARY_PATH="$CONDA_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+          if ! make -j"$(nproc)" PORTABLE=1 \
             CXX="$CXX" \
             CUDA_HOME="$CUDA_TGT" \
             NVCC="$CONDA_PREFIX/bin/nvcc" \
-            CUDA_ARCHS="80"
-          ldd ./bin/supermuscle
-          if ldd ./bin/supermuscle | grep -qiE 'libcudart|libcuda'; then
-            echo "ERROR: dynamic CUDA library linked in bin/supermuscle" >&2
+            CUDA_ARCHS="80" >build_cuda.log 2>&1; then
+            tail -n 20 build_cuda.log | while IFS= read -r line; do echo "::error::[build] $line"; done
+            cat build_cuda.log
+            exit 1
+          fi
+          ldd ./bin/supermuscle | tee ldd_cuda.log
+          if grep -qiE 'libcudart|libcuda' ldd_cuda.log; then
+            echo "::error::dynamic CUDA library linked in bin/supermuscle"
             exit 1
           fi
           ./bin/supermuscle --version
-          ./bin/supermuscle -h | grep -E -- "-gpu\b"
-          python3 test_scripts/check_release_cli.py ./bin/supermuscle
+          ./bin/supermuscle -h > help_cuda.txt
+          grep -qE -- "-gpu\b" help_cuda.txt
+          if ! python3 test_scripts/check_release_cli.py ./bin/supermuscle >cli_cuda.log 2>&1; then
+            tail -n 20 cli_cuda.log | while IFS= read -r line; do echo "::error::[cli] $line"; done
+            cat cli_cuda.log
+            exit 1
+          fi
 
   macos-arm64:
     name: macOS ARM64 (Apple Silicon CPU)
