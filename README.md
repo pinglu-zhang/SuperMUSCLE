@@ -2,7 +2,10 @@
 
 [![CI](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml/badge.svg)](https://github.com/pinglu-zhang/SuperMUSCLE/actions/workflows/build_linux_x86.yml)
 [![Conda](https://img.shields.io/conda/vn/malab/supermuscle.svg)](https://anaconda.org/malab/supermuscle)
+[![Conda Platforms](https://img.shields.io/conda/pn/malab/supermuscle.svg?label=conda%20platforms)](https://anaconda.org/malab/supermuscle)
 [![Docker](https://img.shields.io/docker/v/pingluzhang/supermuscle?label=docker&sort=semver)](https://hub.docker.com/r/pingluzhang/supermuscle)
+[![Platforms](https://img.shields.io/badge/Platforms-Linux%20%7C%20macOS%20%7C%20Windows-blue.svg)](docs/INSTALLATION.md)
+[![glibc](https://img.shields.io/badge/glibc-%3E%3D%202.17-brightgreen.svg)](docs/INSTALLATION.md)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 SuperMUSCLE 1.0.0 is a multiple sequence alignment program based on MUSCLE 5.3
