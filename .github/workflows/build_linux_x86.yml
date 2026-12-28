@@ -3,8 +3,20 @@ name: build_linux_x86
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "CITATION.cff"
+      - "LICENSE"
+      - "docs/**"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "CHANGELOG.md"
+      - "CITATION.cff"
+      - "LICENSE"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
